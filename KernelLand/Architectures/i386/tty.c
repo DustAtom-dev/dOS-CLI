@@ -11,7 +11,7 @@
 
 static const size_t VGA_WIDTH = 80;
 static const size_t VGA_HEIGHT = 25;
-static uint16_t* const VGA_MEMORY = (uint16_t*)0xB8000;
+static const uint16_t* VGA_MEMORY = (uint16_t*)0xB8000;
 
 static size_t terminal_row;
 static size_t terminal_column;
@@ -83,15 +83,13 @@ void terminal_putchar(char c) {
 	unsigned char uc = (unsigned char)c;
 	if (uc == '\n') {
 		terminal_column = 0;
-		terminal_row++;
-		if (terminal_row >= VGA_HEIGHT)
+		if (++terminal_row >= VGA_HEIGHT)
 			_resolve_overflow(OV_LINEFEED);
 	} else if (uc == '\r') {
 		terminal_column = 0;
 	} else {
 		terminal_putentryat(uc, terminal_color, terminal_column, terminal_row);
-		terminal_column++;
-		if (terminal_column >= VGA_WIDTH) {
+		if (++terminal_column >= VGA_WIDTH) {
 			if (terminal_row >= VGA_HEIGHT) {
 				// Both width and heigh overflow
 				_resolve_overflow(OV_TXTWRAP | OV_LINEFEED);
