@@ -6,6 +6,9 @@
 
 #include "vga.h"
 
+#define OV_LINEFEED 1
+#define OV_TXTWRAP  2
+
 static const size_t VGA_WIDTH = 80;
 static const size_t VGA_HEIGHT = 25;
 static uint16_t* const VGA_MEMORY = (uint16_t*)0xB8000;
@@ -37,13 +40,67 @@ void terminal_putentryat(unsigned char c, uint8_t color, size_t x, size_t y) {
 	terminal_buffer[index] = vga_entry(c, color);
 }
 
+void terminal_scroll(void) {
+	// Scroll all lines
+	for (size_t y = 1; y < VGA_HEIGHT; y++) {
+		for (size_t x = 0; x < VGA_WIDTH; x++) {
+			const size_t index = y * VGA_WIDTH + x;
+			const size_t previous_index = (y - 1) * VGA_WIDTH + x;
+			// The current line is the next
+			// In other words, the previous is the current
+			terminal_buffer[previous_index] = terminal_buffer[index];
+		}
+	}
+
+	// Clear last line
+	for (size_t x = 0; x < VGA_WIDTH; x++) {
+		const size_t index = (VGA_HEIGHT - 1) * VGA_WIDTH + x;
+		terminal_buffer[index] = vga_entry(' ', terminal_color);
+	}
+}
+
+static void _resolve_overflow(int flags) {
+	const bool operation_newline = flags & OV_LINEFEED;
+	const bool operation_wrapping = flags & OV_TXTWRAP;
+
+	if (operation_newline && operation_wrapping) {
+		// Vertical overflow caused by out-of-screen newline because of text wrapping
+		terminal_column = 0;
+		terminal_row = VGA_HEIGHT - 1;  // ensure we are at the last line
+		terminal_scroll();
+	} else if (operation_newline) {
+		// Vertical overflow caused by out-of-screen newline
+		terminal_row = VGA_HEIGHT - 1;
+		terminal_scroll();
+	} else {
+		// Horizontal line overflow
+		terminal_column = 0;
+		terminal_row++;
+	}
+}
+
 void terminal_putchar(char c) {
 	unsigned char uc = (unsigned char)c;
-	terminal_putentryat(uc, terminal_color, terminal_column, terminal_row);
-	if (++terminal_column == VGA_WIDTH) {
+	if (uc == '\n') {
 		terminal_column = 0;
-		if (++terminal_row == VGA_HEIGHT)
-			terminal_row = 0;
+		terminal_row++;
+		if (terminal_row >= VGA_HEIGHT)
+			_resolve_overflow(OV_LINEFEED);
+	} else if (uc == '\r') {
+		terminal_column = 0;
+	} else {
+		terminal_putentryat(uc, terminal_color, terminal_column, terminal_row);
+		terminal_column++;
+		if (terminal_column >= VGA_WIDTH) {
+			if (terminal_row >= VGA_HEIGHT) {
+				// Both width and heigh overflow
+				_resolve_overflow(OV_TXTWRAP | OV_LINEFEED);
+				return;
+			}
+
+			// Only width overflows
+			_resolve_overflow(OV_TXTWRAP);
+		}
 	}
 }
 

@@ -5,7 +5,7 @@
 
 void kernel_main(void) {
 	terminal_initialize();
-	puts("Initializing GDT...\n");
+	puts("Initializing GDT...");
 	gdt_init();
 	puts("Init sequence complete!");
 }
