@@ -17,8 +17,30 @@
 */
 
 #include <stdio.h>
+#include <stdint.h>
 
-#include <Kernel/interrupt_handler.h>
+struct regs_t {
+    uint32_t
+    gs,
+    fs,
+    es,
+    ds,
+    edi,
+    esi,
+    ebp,
+    esp,
+    ebx,
+    edx,
+    ecx,
+    eax,
+    int_no,
+    err_code,
+    eip,
+    cs,
+    eflags,
+    useresp,  // RPL == 3
+    ss;       // RPL == 3
+};
 
 void isr_dispatch(struct regs_t* registers) {
     // registers->int_no tells you which vector fired
