@@ -20,10 +20,14 @@
 
 #include <Kernel/tty.h>
 #include <Kernel/gdt.h>
+#include <Kernel/idt.h>
 
 void kernel_main(void) {
 	terminal_initialize();
 	puts("Initializing GDT...");
 	gdt_init();
+	puts("Initilizing IDT...");
+	idt_init();
+	__asm__ volatile ("sti");
 	puts("Init sequence complete!");
 }

@@ -29,7 +29,7 @@ struct gdt_descriptor_t {
 	uint32_t limit;
 	uint8_t access_byte;
 	uint8_t flags;
-};
+} __attribute__((packed));
 
 void gdt_init(void);
 
