@@ -21,8 +21,8 @@
 
 #include <stdint.h>
 
-extern void gdt_set(uint16_t limit, uint32_t base, uint32_t offset);  // gdt.S
-extern void gdt_reload_segments(void);  // gdt.S
+extern void gdt_set(uint16_t limit, uint32_t base, uint32_t offset);  // gdt_asm.S
+extern void gdt_reload_segments(void);  // gdt_asm.S
 
 struct gdt_descriptor_t {
 	uint32_t base;
