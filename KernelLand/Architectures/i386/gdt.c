@@ -17,6 +17,8 @@
 */
 
 #include <stdint.h>
+#include <stdlib.h>
+#include <stdio.h>
 
 #include <Kernel/gdt.h>
 
@@ -91,8 +93,8 @@ void gdt_init(void) {
 		.access_byte = 0xF2,
 		.flags = 0xC
 	};
-	struct gdt_descriptor_t tss = {  // Task State Segment
-		.base = &tss,
+	struct gdt_descriptor_t tss_desc = {  // Task State Segment
+		.base = (uint32_t)(uintptr_t)&tss,
 		.limit = sizeof(tss) - 1,
 		.access_byte = 0x89,
 		.flags = 0x0
@@ -103,8 +105,10 @@ void gdt_init(void) {
 	_encode_entry(descriptors + 2*DESCRIPTOR_SIZE_BYTES, kernel_data);
 	_encode_entry(descriptors + 3*DESCRIPTOR_SIZE_BYTES, user_code);
 	_encode_entry(descriptors + 4*DESCRIPTOR_SIZE_BYTES, user_data);
-	_encode_entry(descriptors + 5*DESCRIPTOR_SIZE_BYTES, tss);
+	_encode_entry(descriptors + 5*DESCRIPTOR_SIZE_BYTES, tss_desc);
 
     gdt_set(DESCRIPTORS_ARRAY_SIZE - 1, (uint32_t)descriptors, 0);  // 0 offset, Flat Model
     gdt_reload_segments();
+
+	__asm__ volatile ("ltr %0" : : "r"((uint16_t)0x28));  // Load TSS
 }

@@ -21,13 +21,18 @@
 #include <Kernel/tty.h>
 #include <Kernel/gdt.h>
 #include <Kernel/idt.h>
+#include <Kernel/pic.h>
 
 void kernel_main(void) {
 	terminal_initialize();
+	puts("Initializing TSS...");
+	tss_init();
 	puts("Initializing GDT...");
 	gdt_init();
 	puts("Initilizing IDT...");
 	idt_init();
+	puts("Mapping PIC...");
+	pic_remap();
 	__asm__ volatile ("sti");
-	puts("Init sequence complete!");
+	puts("Init sequence complete!\n");
 }

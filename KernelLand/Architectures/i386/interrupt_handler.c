@@ -18,6 +18,9 @@
 
 #include <stdio.h>
 #include <stdint.h>
+#include <stdlib.h>
+
+#include <Kernel/pic.h>
 
 struct regs_t {
     uint32_t
@@ -85,17 +88,18 @@ void _exception_handler(struct regs_t* registers) {
     // uint32_t cr2;
     // __asm__ volatile ("mov %%cr2, %0" : "=r"(cr2));
 
+    perror("Received exception.");
     abort();
 }
 
 void _irq_handler(struct regs_t* registers) {
     // TODO
-    abort();
+    puts("Received IRQ.");
 }
 
 void _syscall_handler(struct regs_t* registers) {
     // TODO
-    abort();
+    puts("Received syscall.");
 }
 
 

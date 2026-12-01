@@ -18,11 +18,12 @@
 
 #include <stdint.h>
 
+#include <Kernel/pic.h>
 #include <Kernel/ports.h>
 
 // For old hardware
-static inline _delay(void) {
-    oub(0x80, 0);
+static inline void _delay(void) {
+    outb(0x80, 0);
 }
 
 void pic_remap(void) {

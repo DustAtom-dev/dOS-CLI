@@ -17,6 +17,8 @@
 */
 
 .text
+.global isr_common
+.type isr_common @function
 
 isr_common:
     pushal  # eax, ecx, edx, ebx, esp, ebp, esi, edi

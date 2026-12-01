@@ -1,5 +1,5 @@
 /*
-	Program: dOS-CLI; Module: Kernel; File: gdt.h
+	Program: dOS-CLI; Module: Kernel; Architecture: i386, 32-bit; File: gdt.h
 	Copyright (C) 2026  DustAtom  <DustAtom.dev@proton.me>
 
 	dOS-CLI is free software: you can redistribute it and/or modify
