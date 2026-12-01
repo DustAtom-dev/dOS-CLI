@@ -25,12 +25,47 @@ extern void gdt_set(uint16_t limit, uint32_t base, uint32_t offset);  // gdt_asm
 extern void gdt_reload_segments(void);  // gdt_asm.S
 
 struct gdt_descriptor_t {
-	uint32_t base;
-	uint32_t limit;
-	uint8_t access_byte;
-	uint8_t flags;
+	uint32_t
+	base,
+	limit;
+	uint8_t
+	access_byte,
+	flags;
 } __attribute__((packed));
 
+struct tss_t {
+    uint32_t
+	prev_tss,
+    esp0,
+	ss0,
+    esp1,
+	ss1,
+	esp2,
+	ss2,
+    cr3,
+	eip,
+	eflags,
+    eax,
+	ecx,
+	edx,
+	ebx,
+	esp,
+	ebp,
+	esi,
+	edi,
+    es,
+	cs,
+	ss,
+	ds,
+	fs,
+	gs,
+    ldt;
+    uint16_t
+	trap,
+	iomap_base;
+} __attribute__((packed));
+
+void tss_init(void);
 void gdt_init(void);
 
 #endif

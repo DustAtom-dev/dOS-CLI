@@ -38,11 +38,14 @@ void idt_set_gate(uint8_t vector, uint32_t handler, uint16_t selector, uint8_t t
     idt[vector].offset_high     = (handler >> 16) & 0xFFFF;
 }
 
-extern uint32_t isr_stub_table[32];  // isr.S
+extern uint32_t isr_stub_table[IDT_ENTRIES];  // isr.S
 void idt_init(void) {
-    for (int i = 0; i < 32; i++) {
-        idt_set_gate(i, isr_stub_table[i], _build_segment_selector(0, 0, 1), 0x8E);  // 0x8E: present, ring 0, 32-bit interrupt gate
+    uint16_t kcode = _build_segment_selector(0, 0, 1);
+    for (int i = 0; i < IDT_ENTRIES; i++) {
+        idt_set_gate(i, isr_stub_table[i], kcode, 0x8E);
     }
+    // Vector 0x80 needs DPL 3
+    idt_set_gate(0x80, isr_stub_table[0x80], kcode, 0xEE);
 
     idtr.limit = sizeof(idt) - 1;
     idtr.base  = (uint32_t)(uintptr_t)idt;

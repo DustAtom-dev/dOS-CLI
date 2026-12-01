@@ -77,7 +77,7 @@ static const char* exception_names[32] = {
     "Reserved"
 };
 
-void exception_handler(struct regs_t* registers) {
+void _exception_handler(struct regs_t* registers) {
     // TODO:
     // Print error code (exception_names[registers->int_no])
     // Print eip
@@ -88,25 +88,27 @@ void exception_handler(struct regs_t* registers) {
     abort();
 }
 
-void irq_handler(struct regs_t* registers) {
-
+void _irq_handler(struct regs_t* registers) {
+    // TODO
+    abort();
 }
 
-void syscall_handler(struct regs_t* registers) {
-
+void _syscall_handler(struct regs_t* registers) {
+    // TODO
+    abort();
 }
 
 
 void isr_dispatch(struct regs_t* registers) {
     if (registers->int_no < 32) {
-        exception_handler(registers);
+        _exception_handler(registers);
     } else if (registers->int_no < 48) {
-        irq_handler(registers);
+        _irq_handler(registers);
         pic_send_eoi(registers->int_no);
     } else if (registers->int_no == 0x80) {
-        syscall_handler(registers);
+        _syscall_handler(registers);
     } else {
         // Unhandled software interrupt
-        perror("Received unhandled software interrupt! ");
+        perror("Received unhandled software interrupt!");
     }
 }

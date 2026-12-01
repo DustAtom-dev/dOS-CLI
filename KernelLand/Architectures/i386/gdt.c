@@ -24,6 +24,9 @@
 #define DESCRIPTOR_COUNT 6
 #define DESCRIPTORS_ARRAY_SIZE (DESCRIPTOR_SIZE_BYTES * DESCRIPTOR_COUNT)
 
+static struct tss_t tss;
+static uint8_t kernel_stack[4096] __attribute__((aligned(16)));
+
 static void _encode_entry(uint8_t* target, struct gdt_descriptor_t source) {
 	// Check the limit to make sure that it can be encoded
 	if (source.limit > 0xFFFFF) {
@@ -47,6 +50,13 @@ static void _encode_entry(uint8_t* target, struct gdt_descriptor_t source) {
 
 	// Encode the flags
 	target[6] |= (source.flags << 4);
+}
+
+// Must be called before gdt_init!
+void tss_init(void) {
+    tss.ss0 = 0x10;  // kernel data selector
+    tss.esp0 = (uint32_t)(uintptr_t)(kernel_stack + sizeof(kernel_stack));
+    tss.iomap_base = sizeof(tss);  // no I/O bitmap
 }
 
 uint8_t descriptors[DESCRIPTORS_ARRAY_SIZE];
@@ -81,21 +91,19 @@ void gdt_init(void) {
 		.access_byte = 0xF2,
 		.flags = 0xC
 	};
-	/* TODO: TSS:
 	struct gdt_descriptor_t tss = {  // Task State Segment
-		.base = &TSS; // implement TSS
-		.limit = sizeof(TSS) - 1,
+		.base = &tss,
+		.limit = sizeof(tss) - 1,
 		.access_byte = 0x89,
 		.flags = 0x0
 	};
-	*/
 	
 	_encode_entry(descriptors + 0*DESCRIPTOR_SIZE_BYTES, null);
 	_encode_entry(descriptors + 1*DESCRIPTOR_SIZE_BYTES, kernel_code);
 	_encode_entry(descriptors + 2*DESCRIPTOR_SIZE_BYTES, kernel_data);
 	_encode_entry(descriptors + 3*DESCRIPTOR_SIZE_BYTES, user_code);
 	_encode_entry(descriptors + 4*DESCRIPTOR_SIZE_BYTES, user_data);
-	//_encode_entry(descriptors + 5*8, tss);  // TODO: see above
+	_encode_entry(descriptors + 5*DESCRIPTOR_SIZE_BYTES, tss);
 
     gdt_set(DESCRIPTORS_ARRAY_SIZE - 1, (uint32_t)descriptors, 0);  // 0 offset, Flat Model
     gdt_reload_segments();
