@@ -42,11 +42,71 @@ struct regs_t {
     ss;       // RPL == 3
 };
 
-void isr_dispatch(struct regs_t* registers) {
-    // registers->int_no tells you which vector fired
-    // e.g. write to VGA text memory, or halt on exceptions
+static const char* exception_names[32] = {
+    "Divide Error",
+    "Debug",
+    "NMI",
+    "Breakpoint",
+    "Overflow",
+    "Bound Range",
+    "Invalid Opcode",
+    "Device Not Available",
+    "Double Fault",
+    "Coprocessor Overrun",
+    "Invalid TSS",
+    "Segment Not Present",
+    "Stack Fault",
+    "General Protection",
+    "Page Fault",
+    "Reserved",
+    "x87 FP Error",
+    "Alignment Check", 
+    "Machine Check",
+    "SIMD FP Exception",
+    "Virtualization",
+    "Control Protection",
+    "Reserved",
+    "Reserved",
+    "Reserved",
+    "Reserved",
+    "Reserved",
+    "Reserved",
+    "Hypervisor Injection",
+    "VMM Communication",
+    "Security", 
+    "Reserved"
+};
 
-    // temp
-    (void)registers;
-    perror("Interrupt!");
+void exception_handler(struct regs_t* registers) {
+    // TODO:
+    // Print error code (exception_names[registers->int_no])
+    // Print eip
+    // For PF ((int)16): read cr2:
+    // uint32_t cr2;
+    // __asm__ volatile ("mov %%cr2, %0" : "=r"(cr2));
+
+    abort();
+}
+
+void irq_handler(struct regs_t* registers) {
+
+}
+
+void syscall_handler(struct regs_t* registers) {
+
+}
+
+
+void isr_dispatch(struct regs_t* registers) {
+    if (registers->int_no < 32) {
+        exception_handler(registers);
+    } else if (registers->int_no < 48) {
+        irq_handler(registers);
+        pic_send_eoi(registers->int_no);
+    } else if (registers->int_no == 0x80) {
+        syscall_handler(registers);
+    } else {
+        // Unhandled software interrupt
+        perror("Received unhandled software interrupt! ");
+    }
 }

@@ -19,7 +19,6 @@
 #include <stdint.h>
 
 #include <Kernel/idt.h>
-#include <Kernel/interrupt_handler.h>
 
 #define IDT_ENTRIES 256
 
@@ -35,14 +34,14 @@ void idt_set_gate(uint8_t vector, uint32_t handler, uint16_t selector, uint8_t t
     idt[vector].offset_low      = handler & 0xFFFF;
     idt[vector].selector        = selector;
     idt[vector].zero            = 0;
-    idt[vector].type_attributes = type_attr;  // 0x8E: present, ring 0, 32-bit interrupt gate
+    idt[vector].type_attributes = type_attr;
     idt[vector].offset_high     = (handler >> 16) & 0xFFFF;
 }
 
 extern uint32_t isr_stub_table[32];  // isr.S
 void idt_init(void) {
     for (int i = 0; i < 32; i++) {
-        idt_set_gate(i, isr_stub_table[i], _build_segment_selector(0, 0, 1), 0x8E);
+        idt_set_gate(i, isr_stub_table[i], _build_segment_selector(0, 0, 1), 0x8E);  // 0x8E: present, ring 0, 32-bit interrupt gate
     }
 
     idtr.limit = sizeof(idt) - 1;
