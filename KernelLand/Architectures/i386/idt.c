@@ -38,7 +38,7 @@ void idt_set_gate(uint8_t vector, uint32_t handler, uint16_t selector, uint8_t t
     idt[vector].offset_high     = (handler >> 16) & 0xFFFF;
 }
 
-extern uint32_t isr_stub_table[IDT_ENTRIES];  // isr.S
+extern uint32_t isr_stub_table[IDT_ENTRIES];  // isr_stubs.S
 void idt_init(void) {
     uint16_t kcode = _build_segment_selector(0, 0, 1);
     for (int i = 0; i < IDT_ENTRIES; i++) {
