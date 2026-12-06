@@ -19,6 +19,7 @@
 #include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include <stdbool.h>
 
 #include <Kernel/pic.h>
 
@@ -80,16 +81,68 @@ static const char* exception_names[32] = {
     "Reserved"
 };
 
-void _exception_handler(struct regs_t* registers) {
-    // TODO:
-    // Print error code (exception_names[registers->int_no])
-    // Print eip
-    // For PF ((int)16): read cr2:
-    // uint32_t cr2;
-    // __asm__ volatile ("mov %%cr2, %0" : "=r"(cr2));
+void _exception_handler(struct regs_t* registers) {   
+    bool pf = registers->int_no == (uint32_t)16;
+	bool err_code = false;
+    uint32_t cr2 = 0;
+    if (pf) {
+        // Page Fault
+        __asm__ volatile ("mov %%cr2, %0" : "=r"(cr2));
+	}
+	switch (registers->int_no) {
+		case 8:
+		case 10:
+		case 14:
+		case 17:
+		case 21:
+		case 29:
+		case 30:
+			err_code = true;
+		default:
+			break;
+	}
 
-    perror("Received exception.");
-    abort();
+    printf("kernel: PANIC\n");
+    printf(
+        "- Exception: %s (err_no: 0x%X)",
+        exception_names[registers->int_no],
+        registers->int_no
+    );
+
+	if (err_code) {
+		printf(" (err_code: 0x%X)", registers->err_code);
+	}
+	printf(";\n");
+    if (pf) {
+        printf(
+            "- Type: %s, %s, %s;\n",
+            registers->err_code & 1 ? "Protection Violation" : "Missing Page",  // bit 0
+            (registers->err_code & 2) >> 1 ? "Write" : "Read",                  // bit 1
+            (registers->err_code & 4) >> 2 ? "User-Mode" : "Kernel-Mode"        // bit 2
+        );
+    }
+
+    printf("- Registers dump:\n");
+    printf("    * EAX: 0x%X;\n", registers->eax);
+    printf("    * EBX: 0x%X;\n", registers->ebx);
+    printf("    * ECX: 0x%X;\n", registers->ecx);
+    printf("    * EDX: 0x%X;\n", registers->edx);
+    printf("    * EBP: 0x%X;\n", registers->ebp);
+    printf("    * EIP: 0x%X;\n", registers->eip);
+    printf("    * ESI: 0x%X;\n", registers->esi);
+    printf("    * EDI: 0x%X;\n", registers->edi);
+	printf("    * CS    : 0x%X;\n", registers->cs);
+	printf("    * EFLAGS: 0x%X;\n", registers->eflags);
+
+    if ((registers->cs & 3) == 3) {
+        printf("    * User ESP: 0x%X;\n", registers->useresp);
+		printf("    * User SS : 0x%X;\n", registers->ss);
+    }
+    if (registers->int_no == (uint32_t)16) {
+        printf("    * CR2: 0x%X.\n", cr2);
+	}
+
+	halt();  // libk
 }
 
 void _irq_handler(struct regs_t* registers) {

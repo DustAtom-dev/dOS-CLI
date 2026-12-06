@@ -36,5 +36,6 @@ void kernel_main(void) {
 	__asm__ volatile ("sti");
 	puts("Init sequence complete!\n");
 
-	printf("%s%u, %d, 0x%x", "Hello, test: ", 88, -3, 255);
+	volatile int zero = 0;
+	volatile int a = 2 / zero;
 }

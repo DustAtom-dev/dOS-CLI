@@ -98,10 +98,16 @@ int printf(const char* restrict format, ...) {
 			}
 			written += len;
 
-		} else if (*format == 'x') {
+		} else if (*format == 'x' || *format == 'X') {
+			const char ch = *format;
 			format++;
 			char buf[24];
-			int len = itoa((unsigned long) va_arg(parameters, unsigned int), 16, false, true, buf);
+
+			bool up = false;
+			if (ch == 'X')
+				up = true;
+
+			int len = itoa((unsigned long) va_arg(parameters, unsigned int), 16, up, true, buf);
 			if (maxrem < len) {
 				// TODO: Set errno to EOVERFLOW.
 				return -1;

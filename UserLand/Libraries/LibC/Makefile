@@ -55,6 +55,7 @@ stdio/putchar.o \
 stdio/puts.o \
 stdio/perror.o \
 stdlib/abort.o \
+stdlib/halt.o \
 stdlib/atoa.o \
 stdlib/atoi.o \
 string/memcmp.o \

@@ -27,6 +27,7 @@ extern "C" {
 #endif
 
 __attribute__((__noreturn__)) void abort(void);
+__attribute__((__noreturn__)) void halt(void);
 int atoi(const char* strg);
 int itoa(long value, unsigned int radix, bool uppercase, bool unsignd, char* buffer);
 
