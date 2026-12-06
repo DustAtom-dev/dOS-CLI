@@ -21,6 +21,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 
 static bool print(const char* data, size_t length) {
 	const unsigned char* bytes = (const unsigned char*) data;
@@ -68,6 +69,7 @@ int printf(const char* restrict format, ...) {
 			if (!print(&c, sizeof(c)))
 				return -1;
 			written++;
+		
 		} else if (*format == 's') {
 			format++;
 			const char* str = va_arg(parameters, const char*);
@@ -79,6 +81,36 @@ int printf(const char* restrict format, ...) {
 			if (!print(str, len))
 				return -1;
 			written += (int)len;
+		
+		} else if (*format == 'd' || *format == 'u') {
+			const char ch = *format;
+			format++;
+			int len;
+			char buf[24];
+
+			if (ch == 'u') {
+				len = itoa((unsigned long) va_arg(parameters, unsigned int), 10, false, true, buf);
+			} else {
+				len = itoa((long) va_arg(parameters, int), 10, false, false, buf);
+			}
+			if (!print(buf, (size_t)len)) {
+				return -1;
+			}
+			written += len;
+
+		} else if (*format == 'x') {
+			format++;
+			char buf[24];
+			int len = itoa((unsigned long) va_arg(parameters, unsigned int), 16, false, true, buf);
+			if (maxrem < len) {
+				// TODO: Set errno to EOVERFLOW.
+				return -1;
+			}
+			if (!print(buf, (size_t)len)) {
+				return -1;
+			}
+			written += len;
+		
 		} else {
 			format = format_begun_at;
 			size_t len = strlen(format);

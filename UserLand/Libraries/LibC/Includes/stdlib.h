@@ -20,13 +20,15 @@
 #define _STDLIB_H 1
 
 #include <sys/cdefs.h>
+#include <stdbool.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-__attribute__((__noreturn__))
-void abort(void);
+__attribute__((__noreturn__)) void abort(void);
+int atoi(const char* strg);
+int itoa(long value, unsigned int radix, bool uppercase, bool unsignd, char* buffer);
 
 #ifdef __cplusplus
 }

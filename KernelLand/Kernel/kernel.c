@@ -35,4 +35,6 @@ void kernel_main(void) {
 	pic_remap();
 	__asm__ volatile ("sti");
 	puts("Init sequence complete!\n");
+
+	printf("%s%u, %d, 0x%x", "Hello, test: ", 88, -3, 255);
 }
