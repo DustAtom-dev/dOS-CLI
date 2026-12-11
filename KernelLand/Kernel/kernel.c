@@ -16,26 +16,28 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
+#include <stdint.h>
 #include <stdio.h>
 
 #include <Kernel/tty.h>
 #include <Kernel/gdt.h>
 #include <Kernel/idt.h>
+#include <Kernel/paging.h>
 #include <Kernel/pic.h>
+#include <Kernel/memory.h>
 
 void kernel_main(void) {
 	terminal_initialize();
+	puts("Initializing IDT...");
+	idt_init();
+	puts("Enabling Paging...");
+	paging_init();
 	puts("Initializing TSS...");
 	tss_init();
 	puts("Initializing GDT...");
 	gdt_init();
-	puts("Initilizing IDT...");
-	idt_init();
 	puts("Mapping PIC...");
 	pic_remap();
 	__asm__ volatile ("sti");
 	puts("Init sequence complete!\n");
-
-	volatile int zero = 0;
-	volatile int a = 2 / zero;
 }

@@ -23,6 +23,33 @@
 
 #include <Kernel/pic.h>
 
+static enum exception_vectors {
+    EXCEPTION_DIVIDE = 0,
+    EXCEPTION_DEBUG = 1,
+    EXCEPTION_NMI = 2,
+    EXCEPTION_BREAKPOINT = 3,
+    EXCEPTION_OVERFLOW = 4,
+    EXCEPTION_BOUND = 5,
+    EXCEPTION_OPCODE = 6,
+    EXCEPTION_MATH_COPROC = 7,
+    EXCEPTION_DOUBLE_FAULT = 8,
+    EXCEPTION_COPROC_OVERRUN = 9,
+    EXCEPTION_TSS = 10,
+    EXCEPTION_SEGMENT_NOT_PRESENT = 11,
+    EXCEPTION_STACK_SEGMENT = 12,
+    EXCEPTION_GP = 13,
+    EXCEPTION_PAGE_FAULT = 14,
+    EXCEPTION_X87_FLOAT = 16,
+    EXCEPTION_ALIGN = 17,
+    EXCEPTION_MACHINE = 18,
+    EXCEPTION_SIMD_FLOAT = 19,
+    EXCEPTION_VIRTUALIZATION = 20,
+    EXCEPTION_CONTROL = 21,
+    EXCEPTION_HYPERVISOR = 28,
+    EXCEPTION_VMM = 29,
+    EXCEPTION_SECURITY = 30,
+};
+
 struct regs_t {
     uint32_t
     gs,
@@ -82,7 +109,7 @@ static const char* exception_names[32] = {
 };
 
 void _exception_handler(struct regs_t* registers) {   
-    bool pf = registers->int_no == (uint32_t)16;
+    bool pf = registers->int_no == (uint32_t)EXCEPTION_PAGE_FAULT;
 	bool err_code = false;
     uint32_t cr2 = 0;
     if (pf) {
@@ -90,13 +117,13 @@ void _exception_handler(struct regs_t* registers) {
         __asm__ volatile ("mov %%cr2, %0" : "=r"(cr2));
 	}
 	switch (registers->int_no) {
-		case 8:
-		case 10:
-		case 14:
-		case 17:
-		case 21:
-		case 29:
-		case 30:
+		case EXCEPTION_DOUBLE_FAULT:
+		case EXCEPTION_TSS:
+		case EXCEPTION_PAGE_FAULT:
+		case EXCEPTION_ALIGN:
+		case EXCEPTION_CONTROL:
+		case EXCEPTION_VMM:
+		case EXCEPTION_SECURITY:
 			err_code = true;
 		default:
 			break;
@@ -138,7 +165,7 @@ void _exception_handler(struct regs_t* registers) {
         printf("    * User ESP: 0x%X;\n", registers->useresp);
 		printf("    * User SS : 0x%X;\n", registers->ss);
     }
-    if (registers->int_no == (uint32_t)16) {
+    if (registers->int_no == (uint32_t)EXCEPTION_PAGE_FAULT) {
         printf("    * CR2: 0x%X.\n", cr2);
 	}
 

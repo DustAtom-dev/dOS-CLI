@@ -4,7 +4,7 @@
 			"name": "CrossConfig",
 			"includePath": [
 				"${workspaceFolder}/**",
-				"/home/dorian/Desktop/Prog/OS/NOAI/dOS/DevelopmentTools/CrossCompiler/lib/gcc/i686-elf/16.2.0/include"
+				"/home/dorian/Desktop/Prog/OS/dOS-CLI/DevelopmentTools/CrossCompiler/lib/gcc/i686-elf/16.2.0/include"
 			],
 			"forcedInclude": [
 				
@@ -13,7 +13,7 @@
 			"compilerArgs": [
 				"-ffreestanding"
 			],
-			"compilerPath": "/home/dorian/Desktop/Prog/OS/NOAI/dOS/DevelopmentTools/CrossCompiler/bin/i686-elf-gcc",
+			"compilerPath": "/home/dorian/Desktop/Prog/OS/dOS-CLI/DevelopmentTools/CrossCompiler/bin/i686-elf-gcc",
 			"cStandard": "c17",
 			"cppStandard": "c++20",
 			"intelliSenseMode": "gcc-x86"

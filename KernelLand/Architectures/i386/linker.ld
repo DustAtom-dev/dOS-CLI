@@ -16,46 +16,78 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-/* The bootloader will look at this image and start execution at the symbol
-   designated at the entry point. */
+/* The bootloader will look at this image and start execution at the entry point. */
 ENTRY(_start)
 
-/* Tell where the various sections of the object files will be put in the final
-   kernel image. */
+/* Must match KERNEL_VIRT_BASE in Kernel/paging.h. */
+KERNEL_VIRT_BASE = 0xC0000000;
+
+/* Must match KERNEL_MAP_LIMIT in Kernel/paging.h. */
+KERNEL_MAP_LIMIT = 0xC1000000;
+
 SECTIONS
 {
-	/* Begin putting sections at 1 MiB, a conventional place for kernels to be
-	   loaded at by the bootloader. */
-	. = 1M;
-
-	/* First put the multiboot header, as it is required to be put very early
-	   early in the image or the bootloader won't recognize the file format.
-	   Next we'll put the .text section. */
-	.text BLOCK(4K) : ALIGN(4K)
+	.bootstrap 0x00100000 : ALIGN(4K)
 	{
 		*(.multiboot)
-		*(.text)
+		*(.bootstrap)
+	}
+
+	/* Move past bootstrap. */
+	. = ADDR(.bootstrap) + SIZEOF(.bootstrap);
+	. += KERNEL_VIRT_BASE;
+
+	.text BLOCK(4K) : AT(ADDR(.text) - KERNEL_VIRT_BASE) ALIGN(4K)
+	{
+		*(.text .text.*)
 	}
 
 	/* Read-only data. */
-	.rodata BLOCK(4K) : ALIGN(4K)
+	.rodata BLOCK(4K) : AT(ADDR(.rodata) - KERNEL_VIRT_BASE) ALIGN(4K)
 	{
-		*(.rodata)
+		*(.rodata .rodata.*)
 	}
 
-	/* Read-write data (initialized) */
-	.data BLOCK(4K) : ALIGN(4K)
+	/* Read-write data (initialized). */
+	.data BLOCK(4K) : AT(ADDR(.data) - KERNEL_VIRT_BASE) ALIGN(4K)
 	{
-		*(.data)
+		*(.data .data.*)
 	}
 
-	/* Read-write data (uninitialized) and stack */
-	.bss BLOCK(4K) : ALIGN(4K)
+	/* Read-write data (uninitialized) and the kernel stack. */
+	.bss BLOCK(4K) : AT(ADDR(.bss) - KERNEL_VIRT_BASE) ALIGN(4K)
 	{
 		*(COMMON)
-		*(.bss)
+		*(.bss .bss.*)
 	}
 
-	/* The compiler may produce other sections, put them in the proper place in
-	   in this file, if you'd like to include them in the final kernel. */
+	/* The compiler may produce other sections. */
+	.init BLOCK(4K) : AT(ADDR(.init) - KERNEL_VIRT_BASE) ALIGN(4K)
+	{
+		*(.init)
+	}
+
+	.fini BLOCK(4K) : AT(ADDR(.fini) - KERNEL_VIRT_BASE) ALIGN(4K)
+	{
+		*(.fini)
+	}
+
+	.eh_frame BLOCK(4K) : AT(ADDR(.eh_frame) - KERNEL_VIRT_BASE) ALIGN(4K)
+	{
+		*(.eh_frame)
+	}
+
+	.gcc_except_table BLOCK(4K) : AT(ADDR(.gcc_except_table) - KERNEL_VIRT_BASE) ALIGN(4K)
+	{
+		*(.gcc_except_table)
+	}
+
+	__kernel_phys_start = ADDR(.bootstrap);
+	__kernel_end = .;
+	__kernel_phys_end = __kernel_end - KERNEL_VIRT_BASE;
+
+	ASSERT(
+		__kernel_end < KERNEL_MAP_LIMIT,
+	    "kernel image does not fit in the range the boot trampoline maps"
+	)
 }
