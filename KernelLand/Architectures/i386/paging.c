@@ -17,7 +17,6 @@
 */
 
 #include <stdbool.h>
-#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -35,8 +34,8 @@
 #define LINEAR_MAP_LIMIT (0x40000000u)
 #define MAX_MEMORY_MAP_REGIONS 64
 
-extern const uint32_t __kernel_phys_start;  // linker.ld
-extern const uint32_t __kernel_phys_end;    // linker.ld
+extern char __kernel_phys_start[];  // linker.ld
+extern char __kernel_phys_end[];    // linker.ld
 
 __attribute__((__noreturn__)) static void paging_fail(const char* message) {
 	perror(message);
@@ -216,8 +215,11 @@ void paging_init(void) {
 
 	frame_allocator_init(bitmap_phys, frame_count);
 
+	const uint32_t image_start = (uint32_t)(uintptr_t)__kernel_phys_start;
+	const uint32_t image_end = (uint32_t)(uintptr_t)__kernel_phys_end;
+
 	reserve_range(0, PHYS_MEM_FLOOR);
-	reserve_range(__kernel_phys_start, __kernel_phys_end - __kernel_phys_start);
+	reserve_range(image_start, image_end - image_start);
 	reserve_range(bootstrap_mboot_info, sizeof(multiboot_info_t));
 	if ((info->flags & MULTIBOOT_INFO_MMAP) != 0) {
 		reserve_range(info->mmap_addr, info->mmap_length);
