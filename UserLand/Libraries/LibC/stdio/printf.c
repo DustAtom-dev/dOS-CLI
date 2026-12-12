@@ -89,7 +89,7 @@ int printf(const char* restrict format, ...) {
 			char buf[24];
 
 			if (ch == 'u') {
-				len = itoa((unsigned long)va_arg(parameters, unsigned int), 10, false, true, buf);
+				len = itoa((long)va_arg(parameters, unsigned int), 10, false, true, buf);
 			} else {
 				len = itoa((long)va_arg(parameters, int), 10, false, false, buf);
 			}
@@ -107,7 +107,7 @@ int printf(const char* restrict format, ...) {
 			if (ch == 'X')
 				up = true;
 
-			int len = itoa((unsigned long)va_arg(parameters, unsigned int), 16, up, true, buf);
+			int len = itoa((long)va_arg(parameters, unsigned int), 16, up, true, buf);
 			if ((int)maxrem < len) {
 				// TODO: Set errno to EOVERFLOW.
 				return -1;

@@ -20,23 +20,25 @@
 
 int itoa(long value, unsigned int radix, bool uppercase, bool unsignd, char* buffer) {
 	char* pbuffer = buffer;
-	int	negative = 0;
-	int	i, len;
+	bool negative = false;
 
-	if (radix > 16)
+	if (radix < 2 || radix > 16)
 		return 0;
 
-	if (value < 0 && !unsignd) {
-		negative = 1;
-		value = -value;
+	unsigned long magnitude;
+	if (!unsignd && value < 0) {
+		negative = true;
+		magnitude = (unsigned long)(-(value + 1)) + 1UL;
+	} else {
+		magnitude = (unsigned long)value;
 	}
 
 	// Build the string back to front
 	do {
-		int digit = (int)(value % (long)radix);
+		const unsigned int digit = (unsigned int)(magnitude % radix);
 		*(pbuffer++) = (char)(digit < 10 ? '0' + digit : (uppercase ? 'A' : 'a') + digit - 10);
-		value /= (long)radix;
-	} while (value > 0);
+		magnitude /= radix;
+	} while (magnitude != 0);
 
 	if (negative)
 		*(pbuffer++) = '-';
@@ -44,9 +46,9 @@ int itoa(long value, unsigned int radix, bool uppercase, bool unsignd, char* buf
 	*pbuffer = '\0';
 
 	// Reverse it
-	len = pbuffer - buffer;
-	for (i = 0; i < len / 2; i++) {
-		char j = buffer[i];
+	const int len = pbuffer - buffer;
+	for (int i = 0; i < len / 2; i++) {
+		const char j = buffer[i];
 		buffer[i] = buffer[len-i-1];
 		buffer[len-i-1] = j;
 	}
