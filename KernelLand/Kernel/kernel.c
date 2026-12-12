@@ -42,8 +42,6 @@ void kernel_main(void) {
 	__asm__ volatile ("sti");
 	puts("Init sequence complete!\n");
 
-	serial_writestring("Serial test test test test test!\n");
-	serial_writestring("This is a long message omg omg omg !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n");
 	serial_flush();
 
 	for (;;) {
