@@ -127,6 +127,16 @@ static char rx_pop(void) {
 	return c;
 }
 
+static void rx_poll(void) {
+	uint8_t lsr = inb(COM1_LINE_STATUS);
+	if (lsr & LSR_DATA_READY) {
+		rx_push((char)inb(COM1_DATA));
+	} else if (lsr & (LSR_OVERRUN_ERROR | LSR_PARITY_ERROR | LSR_FRAMING_ERROR)) {
+		volatile uint8_t dummy = inb(COM1_DATA);
+		(void)dummy;
+	}
+}
+
 static char tx_pop(void) {
 	char c = tx_buffer[tx_tail];
 	tx_tail = next_index(tx_tail, SERIAL_TX_BUFFER_SIZE);
@@ -263,7 +273,13 @@ int serial_kbhit(void) {
 char serial_getchar(void) {
 	// Wait until a character is available
 	while (rx_buffer_empty()) {
-		__asm__ volatile ("hlt");
+		if (interrupts_enabled()) {
+			// IRQ path (no poll)
+			__asm__ volatile ("hlt");
+		} else {
+			// Interrupts disabled, no choice but to poll
+			rx_poll();
+		}
 	}
 	return rx_pop();
 }
