@@ -16,15 +16,14 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-#include <stdint.h>
 #include <stdio.h>
 
 #include <Kernel/tty.h>
+#include <Kernel/serial.h>
 #include <Kernel/gdt.h>
 #include <Kernel/idt.h>
 #include <Kernel/paging.h>
 #include <Kernel/pic.h>
-#include <Kernel/memory.h>
 
 void kernel_main(void) {
 	terminal_initialize();
@@ -38,6 +37,11 @@ void kernel_main(void) {
 	gdt_init();
 	puts("Mapping PIC...");
 	pic_remap();
+	puts("Initializing COM1 serial port...");
+	serial_initialize();
 	__asm__ volatile ("sti");
 	puts("Init sequence complete!\n");
+
+	serial_writestring("Serial test test test test test!\n");
+	serial_writestring("This is a long message omg omg omg !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n");
 }
