@@ -55,12 +55,11 @@ void pic_remap(void) {
 	outb(0xA1, 0x01);
 	_delay();
 
-	// Mask everything (TODO: not mask everything)
+	// Mask everything first
+	// serial.c::serial_initialize then unmasks IRQ4
 	outb(0x21, 0xFF);
 	_delay();
 	outb(0xA1, 0xFF);
-
-	// TODO: outb(0x21, 0xFC) for exemple unmasks IRQ0 (timer) and IRQ1 (keyboard)
 	(void)m1; (void)m2;
 }
 
