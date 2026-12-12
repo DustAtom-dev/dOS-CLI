@@ -81,10 +81,20 @@ static char tx_buffer[SERIAL_TX_BUFFER_SIZE];
 static volatile size_t tx_head = 0;
 static volatile size_t tx_tail = 0;
 
-static bool tx_interrupt_enabled = false;
+/*
+ * Written by both the IRQ handler and the producer.
+ * Must not be cached.
+ */
+static volatile bool tx_interrupt_enabled = false;
 
 static inline size_t next_index(size_t current, size_t max) {
 	return (current + 1) % max;
+}
+
+static inline bool interrupts_enabled(void) {
+	uint32_t flags;
+	__asm__ volatile ("pushfl\n\tpop %0" : "=r"(flags));
+	return (flags & 0x200) != 0;
 }
 
 static inline bool rx_buffer_empty(void) {
@@ -117,19 +127,31 @@ static char rx_pop(void) {
 	return c;
 }
 
-static void tx_push(char c) {
-	// Wait if buffer is full
-	while (tx_buffer_full()) {
-		__asm__ volatile ("hlt");
-	}
-	tx_buffer[tx_head] = c;
-	tx_head = next_index(tx_head, SERIAL_TX_BUFFER_SIZE);
-}
-
 static char tx_pop(void) {
 	char c = tx_buffer[tx_tail];
 	tx_tail = next_index(tx_tail, SERIAL_TX_BUFFER_SIZE);
 	return c;
+}
+
+static void tx_drain(void) {
+	while (!tx_buffer_empty()) {
+		while ((inb(COM1_LINE_STATUS) & LSR_THRE) == 0);
+
+		outb(COM1_DATA, (uint8_t)tx_pop());
+	}
+}
+
+static void tx_push(char c) {
+	while (tx_buffer_full()) {
+		if (interrupts_enabled()) {
+			// IRQ is draining
+			__asm__ volatile ("hlt");
+		} else {
+			tx_drain();
+		}
+	}
+	tx_buffer[tx_head] = c;
+	tx_head = next_index(tx_head, SERIAL_TX_BUFFER_SIZE);
 }
 
 void serial_initialize(void) {
@@ -226,12 +248,7 @@ void serial_flush(void) {
 	uint32_t eflags;
 	__asm__ volatile ("pushfl\n\tcli\n\tpop %0" : "=r"(eflags));
 
-	while (!tx_buffer_empty()) {
-		// Wait until the holding register is ready
-		while ((inb(COM1_LINE_STATUS) & LSR_THRE) == 0);
-
-		outb(COM1_DATA, (uint8_t)tx_pop());
-	}
+	tx_drain();
 
 	// Evict the byte in the shift register out
 	while ((inb(COM1_LINE_STATUS) & LSR_TSR_EMPTY) == 0);
