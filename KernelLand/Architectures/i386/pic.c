@@ -23,50 +23,50 @@
 
 // For old hardware
 static inline void _delay(void) {
-    outb(0x80, 0);
+	outb(0x80, 0);
 }
 
 void pic_remap(void) {
-    // Save masks
-    uint8_t m1 = inb(0x21);
-    uint8_t m2 = inb(0xA1);
+	// Save masks
+	uint8_t m1 = inb(0x21);
+	uint8_t m2 = inb(0xA1);
 
-    // ICW1: start init
-    outb(0x20, 0x11);
-    _delay();
-    outb(0xA0, 0x11);
-    _delay();
+	// ICW1: start init
+	outb(0x20, 0x11);
+	_delay();
+	outb(0xA0, 0x11);
+	_delay();
 
-    // ICW2: vector offsets 32 and 40
-    outb(0x21, 0x20);
-    _delay();
-    outb(0xA1, 0x28);
-    _delay();
+	// ICW2: vector offsets 32 and 40
+	outb(0x21, 0x20);
+	_delay();
+	outb(0xA1, 0x28);
+	_delay();
 
-    // ICW3: cascade wiring
-    outb(0x21, 0x04);
-    _delay();
-    outb(0xA1, 0x02);
-    _delay();
+	// ICW3: cascade wiring
+	outb(0x21, 0x04);
+	_delay();
+	outb(0xA1, 0x02);
+	_delay();
 
-    // ICW4: 8086 mode
-    outb(0x21, 0x01);
-    _delay();
-    outb(0xA1, 0x01);
-    _delay();
+	// ICW4: 8086 mode
+	outb(0x21, 0x01);
+	_delay();
+	outb(0xA1, 0x01);
+	_delay();
 
-    // Mask everything (TODO: not mask everything)
-    outb(0x21, 0xFF);
-    _delay();
-    outb(0xA1, 0xFF);      
+	// Mask everything (TODO: not mask everything)
+	outb(0x21, 0xFF);
+	_delay();
+	outb(0xA1, 0xFF);
 
-    // TODO: outb(0x21, 0xFC) for exemple unmasks IRQ0 (timer) and IRQ1 (keyboard)
-    (void)m1; (void)m2;
+	// TODO: outb(0x21, 0xFC) for exemple unmasks IRQ0 (timer) and IRQ1 (keyboard)
+	(void)m1; (void)m2;
 }
 
 void pic_send_eoi(uint32_t int_no) {
-    if (int_no >= 40)
-        outb(0xA0, 0x20);  // slave PIC
-        
-    outb(0x20, 0x20);  // master PIC
+	if (int_no >= 40)
+		outb(0xA0, 0x20);  // slave PIC
+
+	outb(0x20, 0x20);  // master PIC
 }

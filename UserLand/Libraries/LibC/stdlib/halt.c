@@ -21,11 +21,11 @@
 __attribute__((__noreturn__)) void halt(void) {
 	#if defined(__is_libk)
 
-    printf("kernel: halting");  // I won't even bother adding the newline :)
-    for (;;) {
-        __asm__ volatile ("cli; hlt");
-    }
-    __builtin_unreachable();
+	printf("kernel: halting");  // I won't even bother adding the newline :)
+	for (;;) {
+		__asm__ volatile ("cli; hlt");
+	}
+	__builtin_unreachable();
 
 	#endif
 }

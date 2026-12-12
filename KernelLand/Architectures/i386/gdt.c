@@ -56,9 +56,9 @@ static void _encode_entry(uint8_t* target, struct gdt_descriptor_t source) {
 
 // Must be called before gdt_init!
 void tss_init(void) {
-    tss.ss0 = 0x10;  // kernel data selector
-    tss.esp0 = (uint32_t)(uintptr_t)(kernel_stack + sizeof(kernel_stack));
-    tss.iomap_base = sizeof(tss);  // no I/O bitmap
+	tss.ss0 = 0x10;  // kernel data selector
+	tss.esp0 = (uint32_t)(uintptr_t)(kernel_stack + sizeof(kernel_stack));
+	tss.iomap_base = sizeof(tss);  // no I/O bitmap
 }
 
 uint8_t descriptors[DESCRIPTORS_ARRAY_SIZE];
@@ -107,8 +107,8 @@ void gdt_init(void) {
 	_encode_entry(descriptors + 4*DESCRIPTOR_SIZE_BYTES, user_data);
 	_encode_entry(descriptors + 5*DESCRIPTOR_SIZE_BYTES, tss_desc);
 
-    gdt_set(DESCRIPTORS_ARRAY_SIZE - 1, (uint32_t)descriptors, 0);  // 0 offset, Flat Model
-    gdt_reload_segments();
+	gdt_set(DESCRIPTORS_ARRAY_SIZE - 1, (uint32_t)descriptors, 0);  // 0 offset, Flat Model
+	gdt_reload_segments();
 
 	__asm__ volatile ("ltr %0" : : "r"((uint16_t)0x28));  // Load TSS
 }

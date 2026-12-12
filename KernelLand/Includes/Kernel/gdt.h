@@ -34,18 +34,18 @@ struct gdt_descriptor_t {
 } __attribute__((packed));
 
 struct tss_t {
-    uint32_t
+	uint32_t
 	prev_tss,
-    esp0,
+	esp0,
 	ss0,
-    esp1,
+	esp1,
 	ss1,
 	esp2,
 	ss2,
-    cr3,
+	cr3,
 	eip,
 	eflags,
-    eax,
+	eax,
 	ecx,
 	edx,
 	ebx,
@@ -53,14 +53,14 @@ struct tss_t {
 	ebp,
 	esi,
 	edi,
-    es,
+	es,
 	cs,
 	ss,
 	ds,
 	fs,
 	gs,
-    ldt;
-    uint16_t
+	ldt;
+	uint16_t
 	trap,
 	iomap_base;
 } __attribute__((packed));

@@ -198,7 +198,7 @@ void paging_init(void) {
 	if (top_of_ram > LINEAR_MAP_LIMIT) {
 		printf(
 			"paging: %u MiB of RAM, capping the linear map at %u MiB\n",
-		    (top_of_ram >> 20),
+			(top_of_ram >> 20),
 			(LINEAR_MAP_LIMIT >> 20)
 		);
 		top_of_ram = LINEAR_MAP_LIMIT;
@@ -259,7 +259,7 @@ void paging_init(void) {
 
 	printf(
 		"paging: %u MiB usable RAM across %u region(s), %u free frame(s)\n",
-	    (top_of_ram >> 20),
+		(top_of_ram >> 20),
 		count,
 		(uint32_t)frame_allocator_free_frames()
 	);

@@ -21,26 +21,26 @@
 .type isr_common, @function
 
 isr_common:
-    pushal  # eax, ecx, edx, ebx, esp, ebp, esi, edi
-    push %ds
-    push %es
-    push %fs
-    push %gs
+	pushal  # eax, ecx, edx, ebx, esp, ebp, esi, edi
+	push %ds
+	push %es
+	push %fs
+	push %gs
 
-    mov $0x10, %ax  # kernel data selector (GDT index 2)
-    mov %ax, %ds
-    mov %ax, %es
-    mov %ax, %fs
-    mov %ax, %gs
+	mov $0x10, %ax  # kernel data selector (GDT index 2)
+	mov %ax, %ds
+	mov %ax, %es
+	mov %ax, %fs
+	mov %ax, %gs
 
-    push %esp  # pass the pointer to struct regs as an argument
-    call isr_dispatch
-    add $4, %esp
+	push %esp  # pass the pointer to struct regs as an argument
+	call isr_dispatch
+	add $4, %esp
 
-    pop %gs
-    pop %fs
-    pop %es
-    pop %ds
-    popal
-    add $8, %esp  # drop vector number and error code
-    iret
+	pop %gs
+	pop %fs
+	pop %es
+	pop %ds
+	popal
+	add $8, %esp  # drop vector number and error code
+	iret
