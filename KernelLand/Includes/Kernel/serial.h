@@ -25,6 +25,7 @@ void serial_initialize(void);
 void serial_putchar(char c);
 void serial_write(const char* data, size_t size);
 void serial_writestring(const char* data);
+void serial_flush(void);
 char serial_getchar(void);
 int serial_kbhit(void);
 int serial_getchar_nonblock(void);

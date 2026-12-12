@@ -222,6 +222,23 @@ void serial_writestring(const char* data) {
 	serial_write(data, len);
 }
 
+void serial_flush(void) {
+	uint32_t eflags;
+	__asm__ volatile ("pushfl\n\tcli\n\tpop %0" : "=r"(eflags));
+
+	while (!tx_buffer_empty()) {
+		// Wait until the holding register is ready
+		while ((inb(COM1_LINE_STATUS) & LSR_THRE) == 0);
+
+		outb(COM1_DATA, (uint8_t)tx_pop());
+	}
+
+	// Evict the byte in the shift register out
+	while ((inb(COM1_LINE_STATUS) & LSR_TSR_EMPTY) == 0);
+
+	__asm__ volatile ("push %0\n\tpopfl" :: "r"(eflags) : "cc");
+}
+
 int serial_kbhit(void) {
 	return !rx_buffer_empty();
 }

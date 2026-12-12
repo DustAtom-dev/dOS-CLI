@@ -44,4 +44,9 @@ void kernel_main(void) {
 
 	serial_writestring("Serial test test test test test!\n");
 	serial_writestring("This is a long message omg omg omg !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n");
+	serial_flush();
+
+	for (;;) {
+		__asm__ volatile ("hlt");
+	}
 }
