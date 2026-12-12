@@ -230,9 +230,19 @@ void paging_init(void) {
 	 * identical entries.
 	 */
 	for (uint32_t i = 0; i < count; i++) {
+		if (base[i] >= LINEAR_MAP_LIMIT) {
+			continue;
+		}
+
 		uint32_t phys = base[i] < PHYS_MEM_FLOOR ? PHYS_MEM_FLOOR : base[i];
-		const uint32_t end = base[i] + length[i];
 		
+		// Clip the region to the limit
+		const uint32_t end = (
+			base[i] + length[i] > LINEAR_MAP_LIMIT
+			? LINEAR_MAP_LIMIT
+			: base[i] + length[i]
+		);
+
 		for (phys = PAGE_ALIGN_DOWN(phys); phys < end; phys += PAGE_SIZE) {
 			page_map(KERNEL_VIRT_BASE + phys, phys, PTE_KERNEL);
 		}
