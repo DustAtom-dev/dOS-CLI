@@ -45,7 +45,7 @@ static void _encode_entry(uint8_t* target, struct gdt_descriptor_t source) {
 	target[2] = source.base & 0xFF;
 	target[3] = (source.base >> 8) & 0xFF;
 	target[4] = (source.base >> 16) & 0xFF;
-	target[7] = (source.base >> 24) & 0xFF;
+	target[7] = (uint8_t)((source.base >> 24) & 0xFF);
 
 	// Encode the access byte
 	target[5] = source.access_byte;

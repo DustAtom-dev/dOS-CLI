@@ -23,7 +23,7 @@
 
 #include <Kernel/pic.h>
 
-static enum exception_vectors {
+enum exception_vectors {
     EXCEPTION_DIVIDE = 0,
     EXCEPTION_DEBUG = 1,
     EXCEPTION_NMI = 2,
@@ -174,11 +174,13 @@ void _exception_handler(struct regs_t* registers) {
 
 void _irq_handler(struct regs_t* registers) {
     // TODO
+    (void)registers;
     puts("Received IRQ.");
 }
 
 void _syscall_handler(struct regs_t* registers) {
     // TODO
+    (void)registers;
     puts("Received syscall.");
 }
 

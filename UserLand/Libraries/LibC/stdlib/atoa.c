@@ -33,9 +33,9 @@ int itoa(long value, unsigned int radix, bool uppercase, bool unsignd, char* buf
 
 	// Build the string back to front
 	do {
-		int digit = value % radix;
-		*(pbuffer++) = (digit < 10 ? '0' + digit : (uppercase ? 'A' : 'a') + digit - 10);
-		value /= radix;
+		int digit = (int)(value % (long)radix);
+		*(pbuffer++) = (char)(digit < 10 ? '0' + digit : (uppercase ? 'A' : 'a') + digit - 10);
+		value /= (long)radix;
 	} while (value > 0);
 
 	if (negative)

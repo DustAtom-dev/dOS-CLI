@@ -17,6 +17,7 @@
 */
 
 #include <stdint.h>
+#include <stddef.h>
 
 #include <Kernel/idt.h>
 
@@ -35,14 +36,14 @@ void idt_set_gate(uint8_t vector, uint32_t handler, uint16_t selector, uint8_t t
     idt[vector].selector        = selector;
     idt[vector].zero            = 0;
     idt[vector].type_attributes = type_attr;
-    idt[vector].offset_high     = (handler >> 16) & 0xFFFF;
+    idt[vector].offset_high     = (uint16_t)((handler >> 16) & 0xFFFF);
 }
 
 extern uint32_t isr_stub_table[IDT_ENTRIES];  // isr_stubs.S
 void idt_init(void) {
     uint16_t kcode = _build_segment_selector(0, 0, 1);
-    for (int i = 0; i < IDT_ENTRIES; i++) {
-        idt_set_gate(i, isr_stub_table[i], kcode, 0x8E);
+    for (size_t i = 0; i < IDT_ENTRIES; i++) {
+        idt_set_gate((uint8_t)i, isr_stub_table[i], kcode, 0x8E);
     }
     // Vector 0x80 needs DPL 3
     idt_set_gate(0x80, isr_stub_table[0x80], kcode, 0xEE);
