@@ -63,6 +63,18 @@ string/memcpy.o \
 string/memmove.o \
 string/memset.o \
 string/strlen.o \
+string/strcmp.o \
+string/strncmp.o \
+string/strchr.o \
+string/strstr.o \
+string/strcpy.o \
+string/strncpy.o \
+string/strcat.o \
+string/strncat.o \
+ctype/isupper.o \
+ctype/islower.o \
+ctype/toupper.o \
+ctype/tolower.o \
 
 HOSTEDOBJS=\
 $(ARCH_HOSTEDOBJS) \
