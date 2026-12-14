@@ -130,7 +130,6 @@ void _exception_handler(struct regs_t* registers) {
 			break;
 	}
 
-	printf("kernel: PANIC\n");
 	printf(
 		"- Exception: %s (err_no: 0x%X)",
 		exception_names[registers->int_no],

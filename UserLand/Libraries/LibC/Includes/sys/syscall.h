@@ -1,0 +1,41 @@
+/*
+	Program: dOS-CLI; Module: Userland; Library: LibC; File: syscall.h
+	Copyright (C) 2026  DustAtom  <DustAtom.dev@proton.me>
+
+	dOS-CLI is free software: you can redistribute it and/or modify
+	it under the terms of the GNU General Public License as published by
+	the Free Software Foundation, either version 3 of the License, or
+	(at your option) any later version.
+
+	dOS-CLI is distributed in the hope that it will be useful,
+	but WITHOUT ANY WARRANTY; without even the implied warranty of
+	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+	GNU General Public License for more details.
+
+	You should have received a copy of the GNU General Public License
+	along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*/
+
+#ifndef _SYS_SYSCALL_H
+#define _SYS_SYSCALL_H 1
+
+#include <stddef.h>
+
+#define SYS_EXIT    1
+#define SYS_READ    2
+#define SYS_WRITE   3
+#define SYS_MEMINFO 4
+#define SYS_CLEAR   5
+
+#define EBADF   (-1)
+#define EINVAL  (-2)
+#define EIO     (-3)
+#define ENOMEM  (-4)
+
+__attribute__((__noreturn__)) void sys_exit(int code);
+int sys_read(int fd, void* buf, size_t len);
+int sys_write(int fd, const void* buf, size_t len);
+int sys_meminfo(void);
+void sys_clear(void);
+
+#endif
