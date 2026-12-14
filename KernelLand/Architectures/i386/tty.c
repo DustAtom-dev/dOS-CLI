@@ -41,6 +41,12 @@ void terminal_initialize(void) {
 	terminal_column = 0;
 	terminal_color = vga_entry_color(VGA_COLOR_LIGHT_GREY, VGA_COLOR_BLACK);
 	terminal_buffer = VGA_MEMORY;
+	terminal_clear();
+}
+
+void terminal_clear(void) {
+	terminal_row = 0;
+	terminal_column = 0;
 	for (size_t y = 0; y < VGA_HEIGHT; y++) {
 		for (size_t x = 0; x < VGA_WIDTH; x++) {
 			const size_t index = y * VGA_WIDTH + x;
@@ -97,19 +103,43 @@ static void _resolve_overflow(int flags) {
 	}
 }
 
+static void terminal_backspace(void) {
+	if (terminal_column == 0) {
+		// Go up if we are NOT at the top and at the left of the screen
+
+		if (terminal_row == 0) {
+			return;  // nothing left of the cursor; ignore
+		}
+
+		terminal_row--;
+		terminal_column = VGA_WIDTH - 1;
+	} else {
+		// Go left
+		terminal_column--;
+	}
+	terminal_putentryat(' ', terminal_color, terminal_column, terminal_row);
+}
+
 void terminal_putchar(char c) {
 	unsigned char uc = (unsigned char)c;
 	if (uc == '\n') {
 		terminal_column = 0;
-		if (++terminal_row >= VGA_HEIGHT)
+		if (++terminal_row >= VGA_HEIGHT) {
 			_resolve_overflow(OV_LINEFEED);
+		}
+
 	} else if (uc == '\r') {
 		terminal_column = 0;
+
+	} else if (uc == '\b' || uc == 0x7F) {
+		// \b and DEL (0x7F)
+		terminal_backspace();
+
 	} else {
 		terminal_putentryat(uc, terminal_color, terminal_column, terminal_row);
 		if (++terminal_column >= VGA_WIDTH) {
-			if (terminal_row >= VGA_HEIGHT) {
-				// Both width and heigh overflow
+			if (terminal_row == VGA_HEIGHT - 1) {
+				// Both width and height overflow
 				_resolve_overflow(OV_TXTWRAP | OV_LINEFEED);
 				return;
 			}
@@ -121,8 +151,9 @@ void terminal_putchar(char c) {
 }
 
 void terminal_write(const char* data, size_t size) {
-	for (size_t i = 0; i < size; i++)
+	for (size_t i = 0; i < size; i++) {
 		terminal_putchar(data[i]);
+	}
 }
 
 void terminal_writestring(const char* data) {

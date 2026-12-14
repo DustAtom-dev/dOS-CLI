@@ -20,6 +20,8 @@
 
 #include <Kernel/tty.h>
 #include <Kernel/serial.h>
+#include <Kernel/console.h>
+#include <Kernel/shell.h>
 #include <Kernel/gdt.h>
 #include <Kernel/idt.h>
 #include <Kernel/paging.h>
@@ -39,12 +41,12 @@ void kernel_main(void) {
 	pic_remap();
 	puts("Initializing COM1 serial port...");
 	serial_initialize();
+	console_init();
 	__asm__ volatile ("sti");
 	puts("Init sequence complete!\n");
 
 	serial_flush();
 
-	for (;;) {
-		__asm__ volatile ("hlt");
-	}
+	// Never returns: the shell runs the machine from here on.
+	shell_main();
 }

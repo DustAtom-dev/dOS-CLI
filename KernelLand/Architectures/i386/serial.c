@@ -22,6 +22,7 @@
 
 #include <Kernel/serial.h>
 #include <Kernel/ports.h>
+#include <Kernel/utils.h>
 
 #define COM1_BASE           0x3F8
 #define COM1_DATA           (COM1_BASE + 0)  // R: rx buffer, W: tx holding
@@ -89,12 +90,6 @@ static volatile bool tx_interrupt_enabled = false;
 
 static inline size_t next_index(size_t current, size_t max) {
 	return (current + 1) % max;
-}
-
-static inline bool interrupts_enabled(void) {
-	uint32_t flags;
-	__asm__ volatile ("pushfl\n\tpop %0" : "=r"(flags));
-	return (flags & 0x200) != 0;
 }
 
 static inline bool rx_buffer_empty(void) {
@@ -207,15 +202,13 @@ void serial_irq_handler(void) {
 
 	// Handle THRE empty (bit 5)
 	if (lsr & LSR_THRE) {
-		if (!tx_buffer_empty()) {
-			char c = tx_pop();
-			outb(COM1_DATA, (uint8_t)c);
-		} else {
-			// TX buffer empty
-			if (tx_interrupt_enabled) {
-				outb(COM1_IRQ_ENABLE, IER_RECEIVED_DATA);
-				tx_interrupt_enabled = false;
-			}
+		while (!tx_buffer_empty()) {
+			while ((inb(COM1_LINE_STATUS) & LSR_THRE) == 0);
+			outb(COM1_DATA, (uint8_t)tx_pop());
+		}
+		if (tx_buffer_empty() && tx_interrupt_enabled) {
+			outb(COM1_IRQ_ENABLE, IER_RECEIVED_DATA);
+			tx_interrupt_enabled = false;
 		}
 	}
 
@@ -228,18 +221,21 @@ void serial_irq_handler(void) {
 	}
 }
 
+/* TTY --> Serial conversions */
 void serial_putchar(char c) {
-	// Convert LF to CRLF for serial terminals
 	if (c == '\n') {
 		tx_push('\r');
+		tx_push('\n');
+	} else if (c == '\b') {
+		tx_push('\b');
+		tx_push(' ');
+		tx_push('\b');
+	} else {
+		tx_push(c);
 	}
-	tx_push(c);
 
-	// If TX interrupt was disabled, enable it to start transmission
-	if (!tx_interrupt_enabled) {
-		outb(COM1_IRQ_ENABLE, IER_RECEIVED_DATA | IER_THRE_EMPTY);
-		tx_interrupt_enabled = true;
-	}
+	tx_interrupt_enabled = true;
+	outb(COM1_IRQ_ENABLE, IER_RECEIVED_DATA | IER_THRE_EMPTY);
 }
 
 void serial_write(const char* data, size_t size) {

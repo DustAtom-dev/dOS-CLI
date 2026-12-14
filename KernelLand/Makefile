@@ -51,6 +51,8 @@ LIBS:=$(LIBS) $(KERNEL_ARCH_LIBS)
 KERNEL_OBJS=\
 $(KERNEL_ARCH_OBJS) \
 Kernel/kernel.o \
+Kernel/syscall.o \
+Kernel/shell.o \
 
 OBJS=\
 $(ARCHDIR)/crti.o \
