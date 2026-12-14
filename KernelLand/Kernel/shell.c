@@ -315,7 +315,7 @@ void shell_main(void) {
 	char* tokens[SHELL_MAX_TOKENS];
 
 	out("dOS-CLI kernel shell\n");
-	out("Type 'help' for available commands (they are few).\n");
+	out("Type 'help' for available commands (there are few).\n");
 
 	for (;;) {
 		out("dOS> ");  // prompt
