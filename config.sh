@@ -1,5 +1,5 @@
 SYSTEM_HEADER_PROJECTS="UserLand/Libraries/LibC KernelLand"
-PROJECTS="UserLand/Libraries/LibC KernelLand"
+PROJECTS="UserLand/Libraries/LibC UserLand/Programs/hello KernelLand"
 
 export MAKE=${MAKE:-make}
 export HOST=${HOST:-$(./default-host.sh)}
