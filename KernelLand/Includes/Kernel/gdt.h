@@ -21,6 +21,15 @@
 
 #include <stdint.h>
 
+#define KERNEL_CODE_SELECTOR 0x08
+#define KERNEL_DATA_SELECTOR 0x10
+#define USER_CODE_SELECTOR   0x18
+#define USER_DATA_SELECTOR   0x20
+#define TSS_SELECTOR         0x28
+
+#define USER_CODE_RPL3 (USER_CODE_SELECTOR | 3)
+#define USER_DATA_RPL3 (USER_DATA_SELECTOR | 3)
+
 extern void gdt_set(uint16_t limit, uint32_t base, uint32_t offset);  // gdt_asm.S
 extern void gdt_reload_segments(void);  // gdt_asm.S
 

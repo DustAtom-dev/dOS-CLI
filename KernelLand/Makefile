@@ -53,6 +53,8 @@ $(KERNEL_ARCH_OBJS) \
 Kernel/kernel.o \
 Kernel/syscall.o \
 Kernel/shell.o \
+Kernel/addr_space.o \
+Kernel/elf.o \
 
 OBJS=\
 $(ARCHDIR)/crti.o \

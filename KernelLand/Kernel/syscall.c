@@ -29,8 +29,6 @@
 #include <Kernel/tty.h>
 #include <Kernel/memory.h>
 
-// TODO: validate user pointers (buf) before dereferencing them
-
 int sys_write(int fd, const void* buf, size_t len) {
 	if (fd != 1) {
 		return EBADF;

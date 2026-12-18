@@ -19,6 +19,7 @@
 #ifndef ARCH_I386_PAGING_H
 #define ARCH_I386_PAGING_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #define PAGE_SIZE            4096
@@ -27,6 +28,13 @@
 #define LOW_IDENTITY_MAP_END 0x01000000
 #define PHYS_MEM_FLOOR       (1u << 20)
 #define KERNEL_MAP_LIMIT     (KERNEL_VIRT_START + (15u << 20))
+
+/*
+ * VMA = physical + KERNEL_VIRT_BASE wraps once physical passes 1 GiB, so the
+ * linear map cannot describe more than this.
+ * TODO: real address space manager.
+ */
+#define LINEAR_MAP_LIMIT (0x40000000u)
 
 // Page table entry flags
 #define PTE_PRESENT      ((uint32_t)1 << 0)
@@ -58,7 +66,10 @@ extern const uint32_t bootstrap_mboot_magic;          // boot.S
 
 void paging_init(void);
 void page_map(uint32_t virt, uint32_t phys, uint32_t flags);
+bool page_map_in(uint32_t dir_phys, uint32_t virt, uint32_t phys, uint32_t flags);
 uint32_t paging_read_cr0(void);
 uint32_t paging_read_cr3(void);
+uint32_t* paging_kernel_directory(void);
+void* paging_frame_virt(uint32_t phys);
 
 #endif

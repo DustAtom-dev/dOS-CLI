@@ -16,6 +16,9 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
 
 #include <Kernel/tty.h>
@@ -26,6 +29,95 @@
 #include <Kernel/idt.h>
 #include <Kernel/paging.h>
 #include <Kernel/pic.h>
+#include <Kernel/memory.h>
+#include <Kernel/addr_space.h>
+#include <Kernel/elf.h>
+
+#include "multiboot.h"
+
+extern void user_mode_enter(
+	uint32_t eip, uint32_t user_cs, uint32_t user_esp, uint32_t user_ss, uint32_t eflags
+) __attribute__((__noreturn__));  // userland.S
+
+// Interrupts on plus the reserved bit 1
+#define USER_EFLAGS 0x202
+
+// Marks things used
+static void reserve_module(const multiboot_mod_t* mod) {
+	const uint32_t first = mod->mod_start / PAGE_SIZE;
+	const uint32_t last = (mod->mod_end + PAGE_SIZE - 1) / PAGE_SIZE;
+
+	for (uint32_t frame = first; frame < last; frame++) {
+		frame_mark_used(frame);
+	}
+}
+
+static const multiboot_mod_t* first_module(void) {
+	const multiboot_info_t* const info =
+		(const multiboot_info_t*)(uintptr_t)bootstrap_mboot_info;
+
+	if ((info->flags & MULTIBOOT_INFO_MODS) == 0 || info->mods_count == 0) {
+		return NULL;
+	}
+
+	const multiboot_mod_t* const mods = (const multiboot_mod_t*)(uintptr_t)info->mods_addr;
+	if ((uint32_t)(uintptr_t)mods >= LINEAR_MAP_LIMIT) {
+		return NULL;
+	}
+
+	const multiboot_mod_t* const mod = &mods[0];
+	if (mod->mod_end <= mod->mod_start || mod->mod_end > LINEAR_MAP_LIMIT) {
+		return NULL;
+	}
+
+	return mod;
+}
+
+/*
+ * Loads a multiboot module into a new address space and runs it in ring 3.
+ * Returns false when the module could not be started.
+ */
+static bool run_module(const multiboot_mod_t* mod) {
+	reserve_module(mod);
+
+	const void* const image = paging_frame_virt(mod->mod_start);
+	const size_t image_size = mod->mod_end - mod->mod_start;
+
+	struct addr_space_t* const space = addr_space_create();
+	if (space == NULL) {
+		perror("userland: no memory for the address space");
+		return false;
+	}
+
+	const uint32_t stack_top = addr_space_map_stack(space, USER_STACK_PAGES);
+	if (stack_top == 0) {
+		perror("userland: no memory for the user stack");
+		addr_space_destroy(space);
+		return false;
+	}
+
+	const int entry = elf_load(space, image, image_size);
+	if (entry < 0) {
+		perror("userland: module is not a loadable static ELF32 executable");
+		addr_space_destroy(space);
+		return false;
+	}
+
+	addr_space_switch(space);
+
+	printf("userland: entering ring 3 at 0x%X\n", (unsigned)entry);
+	serial_flush();
+
+	user_mode_enter(
+		(uint32_t)entry,
+		USER_CODE_RPL3,
+		stack_top,
+		USER_DATA_RPL3,
+		USER_EFLAGS
+	);
+
+	__builtin_unreachable();
+}
 
 void kernel_main(void) {
 	terminal_initialize();
@@ -47,6 +139,9 @@ void kernel_main(void) {
 
 	serial_flush();
 
-	// Never returns: the shell runs the machine from here on.
-	shell_main();
+	const multiboot_mod_t* const mod = first_module();
+	if (mod == NULL || !run_module(mod)) {
+		// Fail-safe, kernel shell (not very useful now but...)
+		shell_main();
+	}
 }
