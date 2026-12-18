@@ -16,7 +16,9 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-/* Forward compat: useful when we move the shell to userland. */
+/*
+ * The kernel half of the system call interface.
+ */
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -48,8 +50,12 @@ int sys_read(int fd, void* buf, size_t len) {
 
 	char* out = (char*)buf;
 
+	__asm__ volatile ("sti" ::: "memory");
+
 	// Block until the first byte arrives
 	out[0] = (char)console_getchar();
+
+	__asm__ volatile ("cli" ::: "memory");
 
 	size_t got = 1;
 	while (got < len && console_kbhit()) {
@@ -66,7 +72,7 @@ __attribute__((__noreturn__)) void sys_exit(int code) {
 	char num[16];
 	itoa((long)code, 10, false, true, num);
 
-	console_writestring("shell: exiting (code ");
+	console_writestring("kernel: process exiting (code ");
 	console_writestring(num);
 	console_writestring(")\n");
 

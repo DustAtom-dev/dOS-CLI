@@ -52,7 +52,7 @@ KERNEL_OBJS=\
 $(KERNEL_ARCH_OBJS) \
 Kernel/kernel.o \
 Kernel/syscall.o \
-Kernel/shell.o \
+Kernel/panic.o \
 Kernel/addr_space.o \
 Kernel/elf.o \
 
