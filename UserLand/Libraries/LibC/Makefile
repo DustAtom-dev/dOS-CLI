@@ -35,7 +35,7 @@ WARNINGS := -Wall -Wextra -pedantic -Wshadow -Wpointer-arith -Wcast-align \
             -Wwrite-strings -Wredundant-decls -Wnested-externs -Winline \
 			-Wno-long-long -Wconversion -Wstrict-prototypes
 CFLAGS:=$(CFLAGS) -ffreestanding $(WARNINGS)
-CPPFLAGS:=$(CPPFLAGS) -D__is_libc -Iinclude
+CPPFLAGS:=$(CPPFLAGS) -D__is_libc -IIncludes
 LIBK_CFLAGS:=$(CFLAGS)
 LIBK_CPPFLAGS:=$(CPPFLAGS) -D__is_libk
 
