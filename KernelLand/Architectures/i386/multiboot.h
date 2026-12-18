@@ -49,6 +49,15 @@ typedef struct __attribute__((packed)) mmap_entry_t {
 	type;
 } mmap_entry_t;
 
+// One entry of the module list at mods_addr, valid when MULTIBOOT_INFO_MODS is set
+typedef struct __attribute__((packed)) multiboot_mod_t {
+	uint32_t
+	mod_start,  // physical address of the module image
+	mod_end,    // one past the last byte
+	string;     // physical address of the NUL-terminated module name
+	uint32_t reserved;
+} multiboot_mod_t;
+
 typedef struct __attribute__((packed)) multiboot_info_t {
 	uint32_t
 	flags,

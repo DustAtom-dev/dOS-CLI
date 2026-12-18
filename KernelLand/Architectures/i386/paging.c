@@ -26,12 +26,6 @@
 
 #include "multiboot.h"
 
-/*
- * VMA = physical + KERNEL_VIRT_BASE wraps once physical passes 1 GiB, so the linear
- * map cannot describe more than this.
- * TODO: real address space manager.
- */
-#define LINEAR_MAP_LIMIT (0x40000000u)
 #define MAX_MEMORY_MAP_REGIONS 64
 
 extern char __kernel_phys_start[];  // linker.ld
@@ -75,18 +69,28 @@ uint32_t paging_read_cr3(void) {
 	return value;
 }
 
-void page_map(uint32_t virt, uint32_t phys, uint32_t flags) {
-	/*
-	 * Don't rearrange to `const uint32_t* directory`, please!
-	 * In C, the `const` keyword applies to whatever *precedes* it,
-	 * or immediately follows it if nothing precedes it.
-	 * 
-	 * That means that:
-	 * - `uint32_t* const a` is a constant pointer to mutable uint32_t.
-	 * - `const uint32_t* a` is a pointer to constant uint32_t. Meaning
-	 * the value at the target address cannot be modified through `a`,
-	 * but `a` itself can be reassigned to point to another uint32_t.
-	 */
+void* paging_frame_virt(uint32_t phys) {
+	return (void*)(uintptr_t)(KERNEL_VIRT_BASE + phys);
+}
+
+uint32_t* paging_kernel_directory(void) {
+	return paging_frame_virt(bootstrap_page_directory_phys);
+}
+
+/*
+ * Don't rearrange to `const uint32_t* directory`, please!
+ * In C, the `const` keyword applies to whatever *precedes* it,
+ * or immediately follows it if nothing precedes it.
+ *
+ * That means that:
+ * - `uint32_t* const a` is a constant pointer to mutable uint32_t.
+ * - `const uint32_t* a` is a pointer to constant uint32_t. Meaning
+ * the value at the target address cannot be modified through `a`,
+ * but `a` itself can be reassigned to point to another uint32_t.
+ */
+
+/* Bootstrap mapping. Page tables come from the reserved pool. */
+static void page_map_bootstrap(uint32_t virt, uint32_t phys, uint32_t flags) {
 	uint32_t* const directory = phys_ptr(bootstrap_page_directory_phys);
 	const uint32_t entry = directory[PD_INDEX(virt)];
 
@@ -103,6 +107,48 @@ void page_map(uint32_t virt, uint32_t phys, uint32_t flags) {
 	}
 
 	phys_ptr(table_phys)[PT_INDEX(virt)] = (phys & ~0xFFFu) | (flags & 0xFFFu);
+}
+
+void page_map(uint32_t virt, uint32_t phys, uint32_t flags) {
+	page_map_bootstrap(virt, phys, flags);
+}
+
+/*
+ * Maps `virt` into an arbitrary page directory. Page tables that have to be
+ * created come from the frame allocator.
+ *
+ * Returns false if a page table could not be allocated.
+ */
+bool page_map_in(uint32_t dir_phys, uint32_t virt, uint32_t phys, uint32_t flags) {
+	uint32_t* const directory = phys_ptr(dir_phys);
+	const uint32_t pde_index = PD_INDEX(virt);
+	const uint32_t user = flags & PTE_USER;
+
+	uint32_t entry = directory[pde_index];
+	uint32_t table_phys;
+
+	if (entry & PTE_PRESENT) {
+		table_phys = entry & ~0xFFFu;
+		if (user) {
+			directory[pde_index] = table_phys | PTE_KERNEL | PTE_USER;
+		}
+
+	} else {
+		const uint32_t frame = frame_alloc();
+		if (frame == 0) {
+			return false;
+		}
+
+		table_phys = frame;
+		uint32_t* const table = (uint32_t*)paging_frame_virt(table_phys);
+		for (uint32_t i = 0; i < PAGE_TABLE_ENTRIES; i++) {
+			table[i] = 0;
+		}
+		directory[pde_index] = table_phys | PTE_KERNEL | user;
+	}
+
+	phys_ptr(table_phys)[PT_INDEX(virt)] = (phys & ~0xFFFu) | ((flags | PTE_PRESENT) & 0xFFFu);
+	return true;
 }
 
 // Marks every frame in [base, base + length) as in use
