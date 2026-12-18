@@ -8,8 +8,7 @@ mkdir -p BuildISO/boot/grub
 
 cp $SYSROOT/boot/dOS.kernel BuildISO/boot/dOS.kernel
 
-# Hello is a multiboot module
-PROGRAM=${1:-hello}
+PROGRAM=${1:-shell}
 cp $SYSROOT/usr/bin/$PROGRAM BuildISO/$PROGRAM
 
 cat > BuildISO/boot/grub/grub.cfg << EOF

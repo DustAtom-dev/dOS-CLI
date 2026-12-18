@@ -24,7 +24,6 @@
 #include <Kernel/tty.h>
 #include <Kernel/serial.h>
 #include <Kernel/console.h>
-#include <Kernel/shell.h>
 #include <Kernel/gdt.h>
 #include <Kernel/idt.h>
 #include <Kernel/paging.h>
@@ -32,6 +31,7 @@
 #include <Kernel/memory.h>
 #include <Kernel/addr_space.h>
 #include <Kernel/elf.h>
+#include <Kernel/panic.h>
 
 #include "multiboot.h"
 
@@ -139,9 +139,14 @@ void kernel_main(void) {
 
 	serial_flush();
 
+	/*
+	 * The shell is init. There is no fallback.
+	 */
 	const multiboot_mod_t* const mod = first_module();
-	if (mod == NULL || !run_module(mod)) {
-		// Fail-safe, kernel shell (not very useful now but...)
-		shell_main();
+	if (mod == NULL) {
+		panic("no init module in the multiboot image");
+	}
+	if (!run_module(mod)) {
+		panic("init failed to start");
 	}
 }
