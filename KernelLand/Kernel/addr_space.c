@@ -32,9 +32,6 @@ struct addr_space_t {
 	uint32_t* dir;  // kernel-mapped view of the directory
 
 	uint32_t shared[PD_WORDS];
-
-	uint32_t user_low;   // lowest user VMA mapped so far
-	uint32_t user_high;  // highest + 1
 };
 
 static struct addr_space_t* current_space;
@@ -51,15 +48,6 @@ static void clear_shared(struct addr_space_t* space, uint32_t index) {
 	space->shared[index >> 5] &= ~((uint32_t)1 << (index & 31));
 }
 
-static void extend_user_range(struct addr_space_t* space, uint32_t low, uint32_t high) {
-	if (space->user_low == 0 || low < space->user_low) {
-		space->user_low = low;
-	}
-	if (high > space->user_high) {
-		space->user_high = high;
-	}
-}
-
 struct addr_space_t* addr_space_create(void) {
 	struct addr_space_t* space = (struct addr_space_t*)kmalloc(sizeof(*space));
 	if (space == NULL) {
@@ -74,8 +62,6 @@ struct addr_space_t* addr_space_create(void) {
 
 	space->dir_phys = dir_phys;
 	space->dir = (uint32_t*)paging_frame_virt(dir_phys);
-	space->user_low = 0;
-	space->user_high = 0;
 	for (size_t w = 0; w < PD_WORDS; w++) {
 		space->shared[w] = 0;
 	}
@@ -113,6 +99,10 @@ void addr_space_destroy(struct addr_space_t* space) {
 		const uint32_t table_phys = entry & ~0xFFFu;
 		uint32_t* const table = (uint32_t*)paging_frame_virt(table_phys);
 		for (uint32_t j = 0; j < PAGE_TABLE_ENTRIES; j++) {
+			const uint32_t mapped = table[j];
+			if (mapped & PTE_PRESENT) {
+				frame_free(mapped & ~0xFFFu);  // the page this table pointed at
+			}
 			table[j] = 0;
 		}
 		frame_free(table_phys);
@@ -139,14 +129,12 @@ bool addr_space_map_user(struct addr_space_t* space, uint32_t virt, uint32_t phy
 	}
 
 	const uint32_t low = PAGE_ALIGN_DOWN(virt);
-	const uint32_t high = PAGE_ALIGN_UP(virt + PAGE_SIZE);
 
 	if (!page_map_in(space->dir_phys, low, phys, flags | PTE_USER)) {
 		return false;
 	}
 
 	clear_shared(space, index);
-	extend_user_range(space, low, high);
 	return true;
 }
 
@@ -168,12 +156,25 @@ uint32_t addr_space_map_stack(struct addr_space_t* space, size_t pages) {
 		}
 
 		if (!addr_space_map_user(space, virt, frame, PTE_WRITE)) {
+			frame_free(frame);
 			return 0;
 		}
 		virt += PAGE_SIZE;
 	}
 
 	return virt;
+}
+
+static bool user_page_mapped(const struct addr_space_t* space, uintptr_t virt) {
+	const uint32_t directory_entry = space->dir[PD_INDEX(virt)];
+	if (!(directory_entry & PTE_PRESENT)) {
+		return false;
+	}
+
+	uint32_t* const table = (uint32_t*)paging_frame_virt(directory_entry & ~0xFFFu);
+	const uint32_t entry = table[PT_INDEX(virt)];
+
+	return (entry & PTE_PRESENT) != 0 && (entry & PTE_USER) != 0;
 }
 
 bool addr_space_check_user_buffer(const struct addr_space_t* space, const void* ptr, size_t len) {
@@ -188,8 +189,21 @@ bool addr_space_check_user_buffer(const struct addr_space_t* space, const void* 
 	const uintptr_t end = begin + len;
 
 	if (end < begin) {
+		// The range wrapped past the top of the address space
 		return false;
 	}
 
-	return begin >= space->user_low && end <= space->user_high;
+	const uintptr_t first = PAGE_ALIGN_DOWN(begin);
+	const uintptr_t last = PAGE_ALIGN_DOWN(end - 1);
+
+	for (uintptr_t virt = first;; virt += PAGE_SIZE) {
+		if (!user_page_mapped(space, virt)) {
+			return false;
+		}
+		if (virt == last) {
+			break;
+		}
+	}
+
+	return true;
 }

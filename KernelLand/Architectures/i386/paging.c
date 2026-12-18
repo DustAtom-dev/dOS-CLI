@@ -46,6 +46,12 @@ static uint32_t pool_alloc(uint32_t pages) {
 	return start;
 }
 
+/*
+ * Only for frames the identity map is guaranteed to cover (see
+ * `LOW_IDENTITY_MAP_END`): the bootstrap page directory and the bootstrap pool
+ * below it.
+ * Anything from `frame_alloc()` goes through `paging_frame_virt()`instead.
+ */
 static inline uint32_t* phys_ptr(uint32_t phys) {
 	return (uint32_t*)(uintptr_t)phys;
 }
@@ -115,15 +121,17 @@ void page_map(uint32_t virt, uint32_t phys, uint32_t flags) {
  * Returns false if a page table could not be allocated.
  */
 bool page_map_in(uint32_t dir_phys, uint32_t virt, uint32_t phys, uint32_t flags) {
-	uint32_t* const directory = phys_ptr(dir_phys);
+	uint32_t* const directory = (uint32_t*)paging_frame_virt(dir_phys);
 	const uint32_t pde_index = PD_INDEX(virt);
 	const uint32_t user = flags & PTE_USER;
 
 	uint32_t entry = directory[pde_index];
 	uint32_t table_phys;
+	uint32_t* table;
 
 	if (entry & PTE_PRESENT) {
 		table_phys = entry & ~0xFFFu;
+		table = (uint32_t*)paging_frame_virt(table_phys);
 		if (user) {
 			directory[pde_index] = table_phys | PTE_KERNEL | PTE_USER;
 		}
@@ -135,14 +143,14 @@ bool page_map_in(uint32_t dir_phys, uint32_t virt, uint32_t phys, uint32_t flags
 		}
 
 		table_phys = frame;
-		uint32_t* const table = (uint32_t*)paging_frame_virt(table_phys);
+		table = (uint32_t*)paging_frame_virt(table_phys);
 		for (uint32_t i = 0; i < PAGE_TABLE_ENTRIES; i++) {
 			table[i] = 0;
 		}
 		directory[pde_index] = table_phys | PTE_KERNEL | user;
 	}
 
-	phys_ptr(table_phys)[PT_INDEX(virt)] = (phys & ~0xFFFu) | ((flags | PTE_PRESENT) & 0xFFFu);
+	table[PT_INDEX(virt)] = (phys & ~0xFFFu) | ((flags | PTE_PRESENT) & 0xFFFu);
 	return true;
 }
 

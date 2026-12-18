@@ -97,6 +97,11 @@ static bool parse_args(char** tokens, size_t count, struct shell_args_t* result)
 	for (size_t i = 1; i < count; i++) {
 		char* tok = tokens[i];
 
+		if (result->count >= SHELL_MAX_ARGS) {
+			out("shell: too many arguments\n");
+			return false;
+		}
+
 		if (tok[0] != '-') {
 			result->args[result->count].kind = TOKEN_POSITIONAL;
 			result->args[result->count].text = tok;
@@ -376,11 +381,6 @@ void main(void) {
 __attribute__((__noreturn__)) void _start(void) {
 	main();
 
-	/*
-	 * Init must not die.
-	 * If it somehow does, hang the machine.
-	 */
-	for (;;) {
-		__asm__ volatile ("cli; hlt");
-	}
+	// At this point, we're dead...
+	sys_exit(1);
 }

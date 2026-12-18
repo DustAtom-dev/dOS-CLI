@@ -71,6 +71,7 @@ static bool map_segment_page(
 		const uint32_t dst = delta < 0 ? (uint32_t)(-(int64_t)delta) : 0;
 
 		if (src > image_size || len > image_size - src) {
+			frame_free(frame);
 			return false;
 		}
 
@@ -79,6 +80,7 @@ static bool map_segment_page(
 
 	const bool writable = (ph->flags & PF_W) != 0;
 	if (!addr_space_map_user(space, virt, frame, writable ? PTE_WRITE : 0)) {
+		frame_free(frame);
 		return false;
 	}
 
