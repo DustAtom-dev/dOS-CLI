@@ -31,6 +31,9 @@
 #define EINVAL  (-2)
 #define EIO     (-3)
 #define ENOMEM  (-4)
+#define ENOSYS  (-5)
+
+int syscall(int number, int a, int b, int c, int d, int e);
 
 __attribute__((__noreturn__)) void sys_exit(int code);
 int sys_read(int fd, void* buf, size_t len);

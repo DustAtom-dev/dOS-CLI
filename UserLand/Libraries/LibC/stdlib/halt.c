@@ -17,6 +17,7 @@
 */
 
 #include <stdio.h>
+#include <stdlib.h>
 
 __attribute__((__noreturn__)) void halt(void) {
 	#if defined(__is_libk)
@@ -25,7 +26,13 @@ __attribute__((__noreturn__)) void halt(void) {
 	for (;;) {
 		__asm__ volatile ("cli; hlt");
 	}
-	__builtin_unreachable();
+
+	#else
+
+	// User process can't halt
+	abort();
 
 	#endif
+
+	__builtin_unreachable();
 }
