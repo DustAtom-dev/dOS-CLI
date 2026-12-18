@@ -27,7 +27,6 @@
 #include <sys/syscall.h>
 
 #include <Kernel/console.h>
-#include <Kernel/serial.h>
 #include <Kernel/tty.h>
 #include <Kernel/memory.h>
 
@@ -76,7 +75,6 @@ __attribute__((__noreturn__)) void sys_exit(int code) {
 	console_writestring(num);
 	console_writestring(")\n");
 
-	serial_flush();
 	halt();
 	__builtin_unreachable();
 }

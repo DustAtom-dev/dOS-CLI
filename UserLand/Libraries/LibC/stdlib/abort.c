@@ -19,14 +19,18 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#if defined(__is_libk)
+#include <Kernel/panic.h>
+#endif
+
 __attribute__((__noreturn__)) void abort(void) {
 #if defined(__is_libk)
-	// TODO: Add proper kernel panic.
-	printf("kernel: panic: abort()\n");
+	panic("abort()");
 #else
-	// TODO: Abnormally terminate the process as if by SIGABRT.
+	// TODO: Abnormally terminate the process as if by SIGABRT
 	printf("abort()\n");
 #endif
+
 	for (;;);
 	__builtin_unreachable();
 }

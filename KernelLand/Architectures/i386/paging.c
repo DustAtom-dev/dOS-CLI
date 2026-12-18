@@ -19,10 +19,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
-#include <stdlib.h>
 
 #include <Kernel/memory.h>
 #include <Kernel/paging.h>
+#include <Kernel/panic.h>
 
 #include "multiboot.h"
 
@@ -30,11 +30,6 @@
 
 extern char __kernel_phys_start[];  // linker.ld
 extern char __kernel_phys_end[];    // linker.ld
-
-__attribute__((__noreturn__)) static void paging_fail(const char* message) {
-	perror(message);
-	halt();  // libk
-}
 
 static uint32_t pool_cursor;
 
@@ -46,7 +41,7 @@ static uint32_t pool_alloc(uint32_t pages) {
 	const uint32_t start = pool_cursor;
 	pool_cursor += pages * PAGE_SIZE;
 	if (pool_cursor > bootstrap_pool_end_phys) {
-		paging_fail("paging: bootstrap page table pool exhausted");
+		panic("bootstrap page table pool exhausted");
 	}
 	return start;
 }
@@ -206,7 +201,7 @@ static bool parse_memory_map(uint32_t* base, uint32_t* length, uint32_t* count) 
 
 void paging_init(void) {
 	if (bootstrap_mboot_magic != MULTIBOOT_MAGIC) {
-		paging_fail("paging: not loaded by a Multiboot bootloader");
+		panic("not loaded by a Multiboot bootloader");
 	}
 
 	pool_cursor = bootstrap_pool_start_phys;
@@ -239,7 +234,7 @@ void paging_init(void) {
 	}
 
 	if (top_of_ram == 0) {
-		paging_fail("paging: no usable memory reported");
+		panic("no usable memory reported");
 	}
 	if (top_of_ram > LINEAR_MAP_LIMIT) {
 		printf(

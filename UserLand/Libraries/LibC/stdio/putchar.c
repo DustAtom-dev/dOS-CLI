@@ -19,8 +19,7 @@
 #include <stdio.h>
 
 #if defined(__is_libk)
-#include <Kernel/tty.h>
-#include <Kernel/serial.h>
+#include <Kernel/console.h>
 #else
 #include <sys/syscall.h>
 #endif
@@ -29,8 +28,7 @@ int putchar(int ic) {
 	char c = (char) ic;
 
 #if defined(__is_libk)
-	terminal_write(&c, sizeof(c));
-	serial_putchar(c);
+	console_putchar(c);
 #else
 	if (sys_write(1, &c, sizeof(c)) != (int)sizeof(c)) {
 		return EOF;

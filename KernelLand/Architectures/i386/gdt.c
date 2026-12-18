@@ -17,10 +17,9 @@
 */
 
 #include <stdint.h>
-#include <stdlib.h>
-#include <stdio.h>
 
 #include <Kernel/gdt.h>
+#include <Kernel/panic.h>
 
 #define DESCRIPTOR_SIZE_BYTES 8
 #define DESCRIPTOR_COUNT 6
@@ -32,8 +31,7 @@ static uint8_t kernel_stack[4096] __attribute__((aligned(16)));
 static void _encode_entry(uint8_t* target, struct gdt_descriptor_t source) {
 	// Check the limit to make sure that it can be encoded
 	if (source.limit > 0xFFFFF) {
-		perror("GDT cannot encode limits larger than 0xFFFFF");
-		abort();
+		panic("GDT cannot encode limits larger than 0xFFFFF");
 	}
 	
 	// Encode the limit

@@ -18,13 +18,13 @@
 
 #include <stdio.h>
 #include <stdint.h>
-#include <stdlib.h>
 #include <stdbool.h>
 
 #include <sys/syscall.h>
 
 #include <Kernel/addr_space.h>
 #include <Kernel/pic.h>
+#include <Kernel/panic.h>
 #include <Kernel/serial.h>
 
 enum exception_vectors {
@@ -172,8 +172,7 @@ void _exception_handler(struct regs_t* registers) {
 		printf("    * CR2: 0x%X.\n", cr2);
 	}
 
-	serial_flush();  // the logs matter more than the user's cat pictures
-	halt();          // libk
+	panic("exception");
 }
 
 void _irq_handler(struct regs_t* registers) {

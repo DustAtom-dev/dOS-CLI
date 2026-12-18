@@ -19,20 +19,17 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#if defined(__is_libk)
+#include <Kernel/panic.h>
+#endif
+
 __attribute__((__noreturn__)) void halt(void) {
-	#if defined(__is_libk)
-
-	printf("kernel: halting");  // I won't even bother adding the newline :)
-	for (;;) {
-		__asm__ volatile ("cli; hlt");
-	}
-
-	#else
-
+#if defined(__is_libk)
+	panic("halt()");
+#else
 	// User process can't halt
 	abort();
-
-	#endif
+#endif
 
 	__builtin_unreachable();
 }
