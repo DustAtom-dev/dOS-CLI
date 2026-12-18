@@ -21,6 +21,9 @@
 #include <stdlib.h>
 #include <stdbool.h>
 
+#include <sys/syscall.h>
+
+#include <Kernel/addr_space.h>
 #include <Kernel/pic.h>
 #include <Kernel/serial.h>
 
@@ -71,7 +74,7 @@ struct regs_t {
 	cs,
 	eflags,
 	useresp,  // RPL == 3
-	ss;	   // RPL == 3
+	ss;	      // RPL == 3
 };
 
 static const char* exception_names[32] = {
@@ -169,7 +172,8 @@ void _exception_handler(struct regs_t* registers) {
 		printf("    * CR2: 0x%X.\n", cr2);
 	}
 
-	halt();  // libk
+	serial_flush();  // the logs matter more than the user's cat pictures
+	halt();          // libk
 }
 
 void _irq_handler(struct regs_t* registers) {
@@ -184,10 +188,63 @@ void _irq_handler(struct regs_t* registers) {
 	// TODO: add other IRQs
 }
 
+/*
+ * Syscall number: EAX.
+ * Arguments: EBX, ECX, EDX, ESI and EDI.
+ * Return: EAX.
+ */
 void _syscall_handler(struct regs_t* registers) {
-	// TODO
-	(void)registers;
-	puts("Received syscall.");
+	const bool from_user = (registers->cs & 3) == 3;
+	const struct addr_space_t* const space = addr_space_current();
+
+	const uint32_t number = registers->eax;
+	const uint32_t arg1   = registers->ebx;
+	const uint32_t arg2   = registers->ecx;
+	const uint32_t arg3   = registers->edx;
+	// TODO(future)
+	// arg4 = esi ...
+	// arg5 = edi ...
+
+	switch (number) {
+		case SYS_EXIT:
+			sys_exit((int)arg1);
+			break;
+
+		case SYS_READ:
+		case SYS_WRITE: {
+			if (
+				from_user
+				&& !addr_space_check_user_buffer(space, (const void*)(uintptr_t)arg2, (size_t)arg3)
+			) {
+				// Kernel pointer   -->    EINVAL
+				registers->eax = (uint32_t)EINVAL;
+				break;
+			}
+
+			const void* buf = (const void*)(uintptr_t)arg2;
+			const size_t len = (size_t)arg3;
+
+			const int result = (number == SYS_WRITE)
+				? sys_write((int)arg1, buf, len)
+				: sys_read((int)arg1, (void*)buf, len);
+
+			registers->eax = (uint32_t)result;
+			break;
+		}
+
+		case SYS_MEMINFO:
+			registers->eax = (uint32_t)sys_meminfo();
+			break;
+
+		case SYS_CLEAR:
+			sys_clear();
+			registers->eax = 0;
+			break;
+
+		default:
+			registers->eax = (uint32_t)ENOSYS;
+			break;
+	}
 }
 
 
@@ -201,6 +258,6 @@ void isr_dispatch(struct regs_t* registers) {
 		_syscall_handler(registers);
 	} else {
 		// Unhandled software interrupt
-		perror("Received unhandled software interrupt!");
+		perror("kernel: received unhandled software interrupt!");
 	}
 }
