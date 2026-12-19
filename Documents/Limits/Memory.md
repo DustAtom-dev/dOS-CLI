@@ -7,8 +7,7 @@
 - First-fit fragmentation;
 - 16 MiB identity map;
 - 1 GiB `LINEAR_MAP_LIMIT` (`paging.c`), because of `VMA = phys + 0xC0000000` being wrapped past that;
-- Address spaces exist (`Kernel/addr_space.c`), but there is no process model;
-- `kfree` could corrupt the bitmap;
+- Address spaces exist (`KernelLand/Kernel/addr_space.c`), but there is no process model;
 - Changes needed if the kernel becomes bigger than `KERNEL_MAP_LIMIT`.
 
 ## Improvement path
