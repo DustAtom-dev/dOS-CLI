@@ -28,6 +28,7 @@
 #include <Kernel/idt.h>
 #include <Kernel/paging.h>
 #include <Kernel/pic.h>
+#include <Kernel/apic.h>
 #include <Kernel/memory.h>
 #include <Kernel/addr_space.h>
 #include <Kernel/elf.h>
@@ -134,6 +135,12 @@ void kernel_main(void) {
 	puts("Initializing COM1 serial port...");
 	serial_initialize();
 	console_init();
+	puts("Initializing local APIC...");
+	if (apic_init()) {
+		printf("  apic: enabled, local id 0x%X\n", (unsigned)apic_id());
+	} else {
+		puts("  apic: no controller detected");
+	}
 	__asm__ volatile ("sti");
 	puts("Init sequence complete!\n");
 

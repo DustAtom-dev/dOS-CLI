@@ -23,6 +23,7 @@
 #include <sys/syscall.h>
 
 #include <Kernel/addr_space.h>
+#include <Kernel/apic.h>
 #include <Kernel/pic.h>
 #include <Kernel/panic.h>
 #include <Kernel/serial.h>
@@ -123,6 +124,9 @@ void _exception_handler(struct regs_t* registers) {
 	switch (registers->int_no) {
 		case EXCEPTION_DOUBLE_FAULT:
 		case EXCEPTION_TSS:
+		case EXCEPTION_SEGMENT_NOT_PRESENT:
+		case EXCEPTION_STACK_SEGMENT:
+		case EXCEPTION_GP:
 		case EXCEPTION_PAGE_FAULT:
 		case EXCEPTION_ALIGN:
 		case EXCEPTION_CONTROL:
@@ -255,6 +259,8 @@ void isr_dispatch(struct regs_t* registers) {
 		pic_send_eoi(registers->int_no);
 	} else if (registers->int_no == 0x80) {
 		_syscall_handler(registers);
+	} else if (registers->int_no >= APIC_VECTOR_BASE) {
+		apic_irq_handler(registers->int_no);
 	} else {
 		// Unhandled software interrupt
 		perror("kernel: received unhandled software interrupt!");
