@@ -18,10 +18,13 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+#include <stdio.h>
 
 #include <Kernel/apic.h>
 #include <Kernel/msr.h>
 #include <Kernel/paging.h>
+#include <Kernel/time.h>
+#include <Kernel/utils.h>
 
 /*
  * IA32_APIC_BASE MSR (0x1B).
@@ -33,30 +36,36 @@
 #define APIC_BASE_ADDR_MASK ((uint64_t)0xfffff << 12)
 
 /*
+ * IA32_TSC_DEADLINE MSR: put the timer in TSC-deadline mode.
+ */
+#define MSR_IA32_TSC_DEADLINE 0x6E0u
+
+/*
  * Local APIC register offsets.
  * (Intel SDM Vol.3A ch.10 | Linux apicdef.h).
  * (yes, I steal code...)
  */
-#define APIC_REG_ID         0x020u
-#define APIC_REG_LVR        0x030u
-#define APIC_REG_EOI        0x0B0u
-#define APIC_REG_SPIV       0x0F0u
-#define APIC_REG_LVTT       0x320u
-#define APIC_REG_LVTTHMR    0x330u
-#define APIC_REG_LVTPC      0x340u
-#define APIC_REG_LVT0       0x350u
-#define APIC_REG_LVT1       0x360u
-#define APIC_REG_LVTERR     0x370u
-#define APIC_REG_TMICT      0x380u
-#define APIC_REG_TMCCT      0x390u
-#define APIC_REG_TDCR       0x3E0u
+#define APIC_REG_ID      0x020u
+#define APIC_REG_LVR     0x030u
+#define APIC_REG_EOI     0x0B0u
+#define APIC_REG_SPIV    0x0F0u
+#define APIC_REG_LVTT    0x320u
+#define APIC_REG_LVTTHMR 0x330u
+#define APIC_REG_LVTPC   0x340u
+#define APIC_REG_LVT0    0x350u
+#define APIC_REG_LVT1    0x360u
+#define APIC_REG_LVTERR  0x370u
+#define APIC_REG_TMICT   0x380u
+#define APIC_REG_TMCCT   0x390u
+#define APIC_REG_TDCR    0x3E0u
 
 // SPIV bits
-#define SPIV_ENABLE         ((uint32_t)1 << 8)
-#define APIC_VECTOR_MASK    0xFFu
+#define SPIV_ENABLE      ((uint32_t)1 << 8)
+#define APIC_VECTOR_MASK 0xFFu
 
 // LVT bits
-#define LVT_MASKED          ((uint32_t)1 << 16)
+#define LVT_MASKED       ((uint32_t)1 << 16)
+#define LVT_DELIV_EXTINT ((uint32_t)7 << 8)
 
 static volatile uint32_t* apic_mmio;  // mapped MMIO page
 static uint32_t local_apic_id;        // APIC ID
@@ -73,14 +82,6 @@ static const uint32_t lvt_offset[] = {
 	[APIC_LVT_LINT1]   = APIC_REG_LVT1,
 	[APIC_LVT_ERROR]   = APIC_REG_LVTERR,
 };
-
-static void cpuid(uint32_t leaf, uint32_t* eax, uint32_t* ebx, uint32_t* ecx, uint32_t* edx) {
-	__asm__ volatile (
-		"cpuid"
-		: "=a"(*eax), "=b"(*ebx), "=c"(*ecx), "=d"(*edx)
-		: "0"(leaf), "2"(0)
-	);
-}
 
 static bool apic_present(void) {
 	uint32_t eax = 0;
@@ -109,6 +110,7 @@ void apic_eoi(void) {
 
 bool apic_init(void) {
 	if (!apic_present()) {
+		perror("apic: no controller detected");
 		return false;
 	}
 
@@ -136,9 +138,12 @@ bool apic_init(void) {
 	apic_write(APIC_REG_LVTTHMR, LVT_MASKED);
 	apic_write(APIC_REG_LVTPC,   LVT_MASKED);
 	apic_write(APIC_REG_LVTERR,  LVT_MASKED);
+	apic_write(APIC_REG_LVT0, LVT_DELIV_EXTINT);
+	apic_write(APIC_REG_LVT1, LVT_MASKED);
 
 	local_apic_id = (apic_read(APIC_REG_ID) >> 24) & APIC_VECTOR_MASK;
 
+	printf("apic: enabled, local id 0x%X\n", (unsigned)apic_id());
 	return true;
 }
 
@@ -155,21 +160,40 @@ void apic_irq_handler(uint32_t vector) {
 		return;
 	}
 
+	if (vector == APIC_VECTOR_TIMER) {
+		apic_eoi();
+		time_tick();
+		return;
+	}
+
 	/*
 	 * TODO:
-	 * - Timer vector not handled yet (LVT masked);
 	 * - IPI vector not handled yet (LVT masked).
 	 */
 }
 
-void apic_timer_start(uint32_t divisor, uint32_t initial_count) {
-	(void)divisor;
-	(void)initial_count;
-	/*
-	 * TODO:
-	 * - set TDCR + TMICT;
-	 * - unmask APIC_LVT_TIMER on APIC_VECTOR_TIMER.
-	 */
+bool apic_timer_tsc_deadline(void) {
+	uint32_t eax = 0;
+	uint32_t ebx = 0;
+	uint32_t ecx = 0;
+	uint32_t edx = 0;
+	cpuid(1, &eax, &ebx, &ecx, &edx);
+	return (ecx & ((uint32_t)1 << 24)) != 0;  // bit 24: TSC-deadline timer
+}
+
+void apic_timer_start(uint32_t divisor, uint32_t initial_count, uint32_t mode) {
+	apic_write(APIC_REG_TDCR, divisor);
+	apic_lvt_unmask(APIC_LVT_TIMER, APIC_VECTOR_TIMER, mode);
+	apic_write(APIC_REG_TMICT, initial_count);
+}
+
+void apic_timer_set_deadline(uint64_t tsc_deadline) {
+	msr_write(MSR_IA32_TSC_DEADLINE, tsc_deadline);
+}
+
+uint32_t apic_timer_count(void) {
+	// sizeof(counter) = 24 bits
+	return apic_read(APIC_REG_TMCCT) & 0xFFFFFFu;
 }
 
 void apic_send_ipi(uint32_t dest_apic_id, uint32_t vector, uint32_t mode) {

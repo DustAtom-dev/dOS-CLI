@@ -28,4 +28,15 @@ static inline bool interrupts_enabled(void) {
 	return (flags & 0x200) != 0;
 }
 
+// ECX = 0
+static inline void cpuid(
+	uint32_t leaf, uint32_t* eax, uint32_t* ebx, uint32_t* ecx, uint32_t* edx
+) {
+	__asm__ volatile (
+		"cpuid"
+		: "=a"(*eax), "=b"(*ebx), "=c"(*ecx), "=d"(*edx)
+		: "0"(leaf), "2"(0)
+	);
+}
+
 #endif

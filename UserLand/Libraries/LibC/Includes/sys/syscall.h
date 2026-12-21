@@ -20,12 +20,15 @@
 #define _SYS_SYSCALL_H 1
 
 #include <stddef.h>
+#include <stdint.h>
 
 #define SYS_EXIT    1
 #define SYS_READ    2
 #define SYS_WRITE   3
 #define SYS_MEMINFO 4
 #define SYS_CLEAR   5
+#define SYS_TIME    6
+#define SYS_SLEEP   7
 
 #define EBADF   (-1)
 #define EINVAL  (-2)
@@ -40,5 +43,7 @@ int sys_read(int fd, void* buf, size_t len);
 int sys_write(int fd, const void* buf, size_t len);
 int sys_meminfo(void);
 void sys_clear(void);
+int sys_time(uint64_t* out_ns);
+void sys_sleep(uint32_t ms);
 
 #endif

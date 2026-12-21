@@ -39,15 +39,21 @@ typedef enum apic_lvt_t {
 	APIC_LVT_ERROR
 } apic_lvt_t;
 
-#define APIC_LVT_TIMER_ONESHOT   ((uint32_t)0 << 17)
-#define APIC_LVT_TIMER_PERIODIC  ((uint32_t)1 << 17)
+#define APIC_LVT_TIMER_ONESHOT      ((uint32_t)0 << 17)
+#define APIC_LVT_TIMER_PERIODIC     ((uint32_t)1 << 17)
+#define APIC_LVT_TIMER_TSC_DEADLINE ((uint32_t)2 << 17)
 
 bool apic_init(void);
 uint32_t apic_id(void);
 void apic_eoi(void);
 void apic_lvt_unmask(apic_lvt_t lvt, uint32_t vector, uint32_t mode);
 void apic_irq_handler(uint32_t vector);
-void apic_timer_start(uint32_t divisor, uint32_t initial_count);
+
+bool apic_timer_tsc_deadline(void);
+void apic_timer_start(uint32_t divisor, uint32_t initial_count, uint32_t mode);
+void apic_timer_set_deadline(uint64_t tsc_deadline);
+uint32_t apic_timer_count(void);
+
 void apic_send_ipi(uint32_t dest_apic_id, uint32_t vector, uint32_t mode);
 
 #endif

@@ -19,6 +19,7 @@
 #include <ctype.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -235,12 +236,16 @@ struct command_t {
 static void cmd_help(const struct shell_args_t* args);
 static void cmd_echo(const struct shell_args_t* args);
 static void cmd_meminfo(const struct shell_args_t* args);
+static void cmd_uptime(const struct shell_args_t* args);
+static void cmd_sleepms(const struct shell_args_t* args);
 static void cmd_clear(const struct shell_args_t* args);
 
 static const struct command_t commands[] = {
 	{ "help",    cmd_help,    "show this help" },
 	{ "echo",    cmd_echo,    "print arguments" },
 	{ "meminfo", cmd_meminfo, "show free frames" },
+	{ "uptime",  cmd_uptime,  "show time since boot" },
+	{ "sleepms", cmd_sleepms, "wait for a number of milliseconds" },
 	{ "clear",   cmd_clear,   "clear the screen" },
 };
 
@@ -284,6 +289,43 @@ static void cmd_meminfo(const struct shell_args_t* args) {
 	out("free frames: ");
 	out(num);
 	out("\n");
+}
+
+static void cmd_uptime(const struct shell_args_t* args) {
+	(void)args;
+
+	uint64_t ns = 0;
+	if (sys_time(&ns) < 0) {
+		out("shell: the clock is not available\n");
+		return;
+	}
+
+	// UGLY: replace once we have proper printf formatting
+
+	char num[24];
+
+	out("uptime: ");
+	itoa((long)(ns / 1000000000ull), 10, false, true, num);
+	out(num);
+	out(" s ");
+	itoa((long)((ns % 1000000000ull) / 1000000ull), 10, false, true, num);
+	out(num);
+	out(" ms\n");
+}
+
+static void cmd_sleepms(const struct shell_args_t* args) {
+	int millis = 500;
+
+	if (args->count > 0 && args->args[0].kind == TOKEN_POSITIONAL) {
+		millis = atoi(args->args[0].text);
+	}
+
+	if (millis < 0) {
+		out("shell: sleep: illegal duration\n");
+		return;
+	}
+
+	sys_sleep((uint32_t)((uint64_t)millis));
 }
 
 static void cmd_clear(const struct shell_args_t* args) {

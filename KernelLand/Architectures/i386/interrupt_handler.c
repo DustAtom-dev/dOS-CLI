@@ -25,6 +25,7 @@
 #include <Kernel/addr_space.h>
 #include <Kernel/apic.h>
 #include <Kernel/pic.h>
+#include <Kernel/pit.h>
 #include <Kernel/panic.h>
 #include <Kernel/serial.h>
 
@@ -182,6 +183,12 @@ void _exception_handler(struct regs_t* registers) {
 void _irq_handler(struct regs_t* registers) {
 	uint32_t int_no = registers->int_no;
 
+	// IRQ0 (vector 32): PIT
+	if (int_no == 32) {
+		pit_irq_handler();
+		return;
+	}
+
 	// IRQ4 (vector 36): COM1
 	if (int_no == 36) {
 		serial_irq_handler();
@@ -241,6 +248,17 @@ void _syscall_handler(struct regs_t* registers) {
 
 		case SYS_CLEAR:
 			sys_clear();
+			registers->eax = 0;
+			break;
+
+		case SYS_TIME: {
+			uint64_t* const out = (uint64_t*)(uintptr_t)arg1;
+			registers->eax = (uint32_t)sys_time(out);
+			break;
+		}
+
+		case SYS_SLEEP:
+			sys_sleep((uint32_t)arg1);
 			registers->eax = 0;
 			break;
 

@@ -29,6 +29,7 @@
 #include <Kernel/paging.h>
 #include <Kernel/pic.h>
 #include <Kernel/apic.h>
+#include <Kernel/time.h>
 #include <Kernel/memory.h>
 #include <Kernel/addr_space.h>
 #include <Kernel/elf.h>
@@ -134,17 +135,17 @@ void kernel_main(void) {
 	pic_remap();
 	puts("Initializing COM1 serial port...");
 	serial_initialize();
+	puts("Initializing console layer...");
 	console_init();
 	puts("Initializing local APIC...");
-	if (apic_init()) {
-		printf("  apic: enabled, local id 0x%X\n", (unsigned)apic_id());
-	} else {
-		puts("  apic: no controller detected");
-	}
+	const bool apic_ok = apic_init();
+	puts("Starting the clock...");
+	time_init(apic_ok);
 	__asm__ volatile ("sti");
 	puts("Init sequence complete!\n");
 
 	serial_flush();
+	time_report();
 
 	/*
 	 * The shell is init. There is no fallback.

@@ -23,10 +23,13 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdlib.h>
+#include <stdint.h>
 
 #include <sys/syscall.h>
 
+#include <Kernel/addr_space.h>
 #include <Kernel/console.h>
+#include <Kernel/time.h>
 #include <Kernel/tty.h>
 #include <Kernel/memory.h>
 
@@ -85,4 +88,21 @@ int sys_meminfo(void) {
 
 void sys_clear(void) {
 	terminal_clear();
+}
+
+int sys_time(uint64_t* out_ns) {
+	const struct addr_space_t* const space = addr_space_current();
+	if (out_ns == NULL || !addr_space_check_user_buffer(space, out_ns, sizeof(*out_ns))) {
+		// Kernel pointer or unmapped range
+		return EINVAL;
+	}
+
+	*out_ns = time_uptime_ns();
+	return 0;
+}
+
+void sys_sleep(uint32_t ms) {
+	__asm__ volatile ("sti" ::: "memory");
+	time_sleep_ms(ms);
+	__asm__ volatile ("cli" ::: "memory");
 }

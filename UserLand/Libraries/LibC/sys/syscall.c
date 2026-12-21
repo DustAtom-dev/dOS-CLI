@@ -58,3 +58,11 @@ int sys_meminfo(void) {
 void sys_clear(void) {
 	syscall(SYS_CLEAR, 0, 0, 0, 0, 0);
 }
+
+int sys_time(uint64_t* out_ns) {
+	return syscall(SYS_TIME, (int)(uintptr_t)out_ns, 0, 0, 0, 0);
+}
+
+void sys_sleep(uint32_t ms) {
+	syscall(SYS_SLEEP, (int)ms, 0, 0, 0, 0);
+}

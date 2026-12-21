@@ -19,6 +19,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdbool.h>
+#include <stdio.h>
 
 #include <Kernel/serial.h>
 #include <Kernel/ports.h>
@@ -87,6 +88,25 @@ static volatile size_t tx_tail = 0;
  * Must not be cached.
  */
 static volatile bool tx_interrupt_enabled = false;
+static bool com1_present;
+
+static bool test_com1(void) {
+	uint32_t eflags;
+	__asm__ volatile ("pushfl\n\tcli\n\tpop %0" : "=r"(eflags));
+
+	outb(COM1_IRQ_ENABLE, 0x00);
+	outb(COM1_IRQ_ENABLE, 0x0F);
+	const uint8_t readback = inb(COM1_IRQ_ENABLE);
+	outb(COM1_IRQ_ENABLE, 0x00);
+
+	__asm__ volatile ("push %0\n\tpopfl" :: "r"(eflags) : "cc");
+
+	return readback == 0x0Fu;
+}
+
+bool serial_present(void) {
+	return com1_present;
+}
 
 static inline size_t next_index(size_t current, size_t max) {
 	return (current + 1) % max;
@@ -147,19 +167,32 @@ static void tx_drain(void) {
 }
 
 static void tx_push(char c) {
+	uint32_t waits = 0;
+
 	while (tx_buffer_full()) {
-		if (interrupts_enabled()) {
+		if (interrupts_enabled() && waits++ < 64u) {
+			if (!tx_interrupt_enabled) {
+				outb(COM1_IRQ_ENABLE, IER_RECEIVED_DATA | IER_THRE_EMPTY);
+				tx_interrupt_enabled = true;
+			}
 			// IRQ is draining
 			__asm__ volatile ("hlt");
 		} else {
 			tx_drain();
 		}
 	}
+
 	tx_buffer[tx_head] = c;
 	tx_head = next_index(tx_head, SERIAL_TX_BUFFER_SIZE);
 }
 
 void serial_initialize(void) {
+	com1_present = test_com1();
+	if (!com1_present) {
+		perror("serial: no UART at COM1, disabling any serial TX/RX");
+		return;
+	}
+
 	// Disable all interrupts
 	outb(COM1_IRQ_ENABLE, 0x00);
 
@@ -192,6 +225,10 @@ void serial_initialize(void) {
 }
 
 void serial_irq_handler(void) {
+	if (!com1_present) {
+		return;
+	}
+
 	uint8_t lsr = inb(COM1_LINE_STATUS);
 
 	// Handle received data (bit 0)
@@ -202,8 +239,7 @@ void serial_irq_handler(void) {
 
 	// Handle THRE empty (bit 5)
 	if (lsr & LSR_THRE) {
-		while (!tx_buffer_empty()) {
-			while ((inb(COM1_LINE_STATUS) & LSR_THRE) == 0);
+		while (!tx_buffer_empty() && (inb(COM1_LINE_STATUS) & LSR_THRE)) {
 			outb(COM1_DATA, (uint8_t)tx_pop());
 		}
 		if (tx_buffer_empty() && tx_interrupt_enabled) {
@@ -223,6 +259,10 @@ void serial_irq_handler(void) {
 
 /* TTY --> Serial conversions */
 void serial_putchar(char c) {
+	if (!com1_present) {
+		return;
+	}
+
 	if (c == '\n') {
 		tx_push('\r');
 		tx_push('\n');
@@ -251,6 +291,10 @@ void serial_writestring(const char* data) {
 }
 
 void serial_flush(void) {
+	if (!com1_present) {
+		return;
+	}
+
 	uint32_t eflags;
 	__asm__ volatile ("pushfl\n\tcli\n\tpop %0" : "=r"(eflags));
 
@@ -263,10 +307,18 @@ void serial_flush(void) {
 }
 
 int serial_kbhit(void) {
+	if (!com1_present) {
+		return 0;
+	}
+
 	return !rx_buffer_empty();
 }
 
 char serial_getchar(void) {
+	if (!com1_present) {
+		return 0;
+	}
+
 	// Wait until a character is available
 	while (rx_buffer_empty()) {
 		if (interrupts_enabled()) {
@@ -281,6 +333,10 @@ char serial_getchar(void) {
 }
 
 int serial_getchar_nonblock(void) {
+	if (!com1_present) {
+		return -1;
+	}
+
 	if (rx_buffer_empty()) {
 		return -1;  // EOF or no data
 	}

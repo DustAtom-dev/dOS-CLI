@@ -20,8 +20,11 @@
 #define ARCH_I386_SERIAL_H
 
 #include <stddef.h>
+#include <stdbool.h>
 
 void serial_initialize(void);
+
+bool serial_present(void);
 void serial_putchar(char c);
 void serial_write(const char* data, size_t size);
 void serial_writestring(const char* data);
