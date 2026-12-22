@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+mkdir -p Out
+
+{
+  sleep 10  # OS boot time
+  echo "screendump Out/ScreenShot.ppm"
+  sleep 1
+  echo "quit"
+} | timeout 60 qemu-system-i386 \
+	  -cdrom dOS.iso \
+	  -display none \
+	  -monitor stdio \
+	  -serial file:Out/serial.log \
+	  -no-reboot -no-shutdown
+
+convert Out/ScreenShot.ppm Out/ScreenShot.png
