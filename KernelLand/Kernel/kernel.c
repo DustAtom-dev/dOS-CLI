@@ -147,6 +147,10 @@ void kernel_main(void) {
 	serial_flush();
 	time_report();
 
+	// For CI/CD
+	// IMPORTANT: Move it when necessary
+	puts("CI/CD:BOOT_OK");
+
 	/*
 	 * The shell is init. There is no fallback.
 	 */
