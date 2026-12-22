@@ -19,8 +19,8 @@ jobs:
         password: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v7
-      - run: ./iso.sh
-      - run: ContinuousIntegration/QemuScreenShot
+      - run: bash iso.sh
+      - run: bash ContinuousIntegration/QemuScreenShot
       - uses: actions/upload-artifact@v7
         if: always()
         with:
