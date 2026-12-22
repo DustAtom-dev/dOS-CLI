@@ -2,6 +2,7 @@ name: Toolchain
 on:
   workflow_dispatch:
   push:
+    branches: ['**']
     paths: [ContinuousIntegration/Dockerfile, .github/workflows/Toolchain.yml]
 
 permissions:

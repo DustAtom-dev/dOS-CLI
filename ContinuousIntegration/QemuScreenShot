@@ -12,7 +12,13 @@ mkdir -p Out
 	  -cdrom dOS.iso \
 	  -display none \
 	  -monitor stdio \
-	  -serial file:Out/serial.log \
+	  -serial file:Out/Serial.log \
 	  -no-reboot -no-shutdown
 
 convert Out/ScreenShot.ppm Out/ScreenShot.png
+
+# Was the boot successful?
+if ! grep -q -- 'CI/CD:BOOT_OK' Out/Serial.log; then
+    echo "Kernel did not report OK"
+    exit 1
+fi
