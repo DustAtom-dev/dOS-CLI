@@ -1,4 +1,4 @@
-FROM ubuntu:24.04 AS Builder
+FROM ubuntu:24.04 AS builder
 
 RUN apt-get update && apt-get install -y build-essential bison flex \
 	libgmp-dev libmpc-dev libmpfr-dev texinfo wget xz-utils ca-certificates
@@ -25,5 +25,5 @@ RUN mkdir Build-GCC && cd Build-GCC \
 FROM ubuntu:24.04
 RUN apt-get update && apt-get install -y make nasm git libgmp10 libmpc3 libmpfr6 \
 	grub-pc-bin grub-common xorriso mtools qemu-system-x86 imagemagick
-COPY --from=Builder /opt/cross /opt/cross
+COPY --from=builder /opt/cross /opt/cross
 ENV PATH=/opt/cross/bin:$PATH

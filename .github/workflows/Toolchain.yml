@@ -18,4 +18,9 @@ jobs:
           IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}-toolchain:latest
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
           docker build -t $IMAGE ContinuousIntegration
-          docker push $IMAGE
+          for attempt in 1 2 3 4 5; do
+            docker push $IMAGE && exit 0
+            echo "Push $attempt failed, retrying in 30s..."
+            sleep 30
+          done
+          exit 1
