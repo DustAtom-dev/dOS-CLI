@@ -198,6 +198,14 @@ void _irq_handler(struct regs_t* registers) {
 	// TODO: add other IRQs
 }
 
+static void syscall_finish(struct regs_t* registers, int result) {
+	if (result < 0) {
+		registers->eax = (uint32_t)(-(int)errno);
+	} else {
+		registers->eax = (uint32_t)result;
+	}
+}
+
 /*
  * Syscall number: EAX.
  * Arguments: EBX, ECX, EDX, ESI and EDI.
@@ -227,7 +235,8 @@ void _syscall_handler(struct regs_t* registers) {
 				&& !addr_space_check_user_buffer(space, (const void*)(uintptr_t)arg2, (size_t)arg3)
 			) {
 				// Kernel pointer   -->    EINVAL
-				registers->eax = (uint32_t)EINVAL;
+				errno = EINVAL;
+				syscall_finish(registers, -1);
 				break;
 			}
 
@@ -238,32 +247,31 @@ void _syscall_handler(struct regs_t* registers) {
 				? sys_write((int)arg1, buf, len)
 				: sys_read((int)arg1, (void*)buf, len);
 
-			registers->eax = (uint32_t)result;
+			syscall_finish(registers, result);
 			break;
 		}
 
 		case SYS_MEMINFO:
-			registers->eax = (uint32_t)sys_meminfo();
+			syscall_finish(registers, sys_meminfo());
 			break;
 
 		case SYS_CLEAR:
-			sys_clear();
-			registers->eax = 0;
+			syscall_finish(registers, sys_clear());
 			break;
 
 		case SYS_TIME: {
 			uint64_t* const out = (uint64_t*)(uintptr_t)arg1;
-			registers->eax = (uint32_t)sys_time(out);
+			syscall_finish(registers, sys_time(out));
 			break;
 		}
 
 		case SYS_SLEEP:
-			sys_sleep((uint32_t)arg1);
-			registers->eax = 0;
+			syscall_finish(registers, sys_sleep((uint32_t)arg1));
 			break;
 
 		default:
-			registers->eax = (uint32_t)ENOSYS;
+			errno = ENOSYS;
+			syscall_finish(registers, -1);
 			break;
 	}
 }
@@ -280,7 +288,7 @@ void isr_dispatch(struct regs_t* registers) {
 	} else if (registers->int_no >= APIC_VECTOR_BASE) {
 		apic_irq_handler(registers->int_no);
 	} else {
-		// Unhandled software interrupt
+		errno = EINVAL;
 		perror("kernel: received unhandled software interrupt!");
 	}
 }

@@ -40,6 +40,7 @@ char* strcpy(char* __restrict, const char* __restrict);
 char* strncpy(char* __restrict, const char* __restrict, size_t);
 char* strcat(char* __restrict, const char* __restrict);
 char* strncat(char* __restrict, const char* __restrict, size_t);
+const char* strerror(int);
 
 #ifdef __cplusplus
 }

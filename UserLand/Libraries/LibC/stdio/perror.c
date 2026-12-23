@@ -17,8 +17,17 @@
 */
 
 #include <stdio.h>
+#include <string.h>
+
+#include <sys/errno.h>
 
 void perror(const char* string) {
+	const int error = errno;
+
 	// Once proper stdout/stderr is implemented, change for stderr
-	puts(string);
+	if (string != NULL && string[0] != '\0') {
+		printf("%s: %s\n", string, strerror(error));
+	} else {
+		printf("%s\n", strerror(error));
+	}
 }

@@ -23,6 +23,8 @@
 #include <string.h>
 #include <stdlib.h>
 
+#include <sys/errno.h>
+
 static bool print(const char* data, size_t length) {
 	const unsigned char* bytes = (const unsigned char*) data;
 	for (size_t i = 0; i < length; i++)
@@ -47,7 +49,7 @@ int printf(const char* restrict format, ...) {
 			while (format[amount] && format[amount] != '%')
 				amount++;
 			if (maxrem < amount) {
-				// TODO: Set errno to EOVERFLOW.
+				errno = EOVERFLOW;
 				return -1;
 			}
 			if (!print(format, amount))
@@ -63,7 +65,7 @@ int printf(const char* restrict format, ...) {
 			format++;
 			char c = (char) va_arg(parameters, int /* char promotes to int */);
 			if (!maxrem) {
-				// TODO: Set errno to EOVERFLOW.
+				errno = EOVERFLOW;
 				return -1;
 			}
 			if (!print(&c, sizeof(c)))
@@ -75,7 +77,7 @@ int printf(const char* restrict format, ...) {
 			const char* str = va_arg(parameters, const char*);
 			size_t len = strlen(str);
 			if (maxrem < len) {
-				// TODO: Set errno to EOVERFLOW.
+				errno = EOVERFLOW;
 				return -1;
 			}
 			if (!print(str, len))
@@ -109,7 +111,7 @@ int printf(const char* restrict format, ...) {
 
 			int len = itoa((long)va_arg(parameters, unsigned int), 16, up, true, buf);
 			if ((int)maxrem < len) {
-				// TODO: Set errno to EOVERFLOW.
+				errno = EOVERFLOW;
 				return -1;
 			}
 			if (!print(buf, (size_t)len)) {
@@ -121,7 +123,7 @@ int printf(const char* restrict format, ...) {
 			format = format_begun_at;
 			size_t len = strlen(format);
 			if (maxrem < len) {
-				// TODO: Set errno to EOVERFLOW.
+				errno = EOVERFLOW;
 				return -1;
 			}
 			if (!print(format, len))

@@ -58,6 +58,7 @@ stdlib/abort.o \
 stdlib/halt.o \
 stdlib/atoa.o \
 stdlib/atoi.o \
+sys/errno.o \
 string/memcmp.o \
 string/memcpy.o \
 string/memmove.o \
@@ -71,6 +72,7 @@ string/strcpy.o \
 string/strncpy.o \
 string/strcat.o \
 string/strncat.o \
+string/strerror.o \
 ctype/isupper.o \
 ctype/islower.o \
 ctype/toupper.o \

@@ -1,5 +1,5 @@
 /*
-	Program: dOS-CLI; Module: Userland; Library: LibC; File: sys/syscall.c
+	Program: dOS-CLI; Module: Userland; Library: LibC; File: syscall.c
 	Copyright (C) 2026  DustAtom  <DustAtom.dev@proton.me>
 
 	dOS-CLI is free software: you can redistribute it and/or modify
@@ -35,6 +35,11 @@ int syscall(int number, int a, int b, int c, int d, int e) {
 		: "memory", "cc"
 	);
 
+	if (result < 0) {
+		errno = -result;
+		return -1;
+	}
+
 	return result;
 }
 
@@ -55,14 +60,14 @@ int sys_meminfo(void) {
 	return syscall(SYS_MEMINFO, 0, 0, 0, 0, 0);
 }
 
-void sys_clear(void) {
-	syscall(SYS_CLEAR, 0, 0, 0, 0, 0);
+int sys_clear(void) {
+	return syscall(SYS_CLEAR, 0, 0, 0, 0, 0);
 }
 
 int sys_time(uint64_t* out_ns) {
 	return syscall(SYS_TIME, (int)(uintptr_t)out_ns, 0, 0, 0, 0);
 }
 
-void sys_sleep(uint32_t ms) {
-	syscall(SYS_SLEEP, (int)ms, 0, 0, 0, 0);
+int sys_sleep(uint32_t ms) {
+	return syscall(SYS_SLEEP, (int)ms, 0, 0, 0, 0);
 }

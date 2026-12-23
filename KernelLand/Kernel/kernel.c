@@ -35,6 +35,8 @@
 #include <Kernel/elf.h>
 #include <Kernel/panic.h>
 
+#include <sys/errno.h>
+
 #include "multiboot.h"
 
 extern void user_mode_enter(
@@ -87,12 +89,14 @@ static bool run_module(const multiboot_mod_t* mod) {
 
 	struct addr_space_t* const space = addr_space_create();
 	if (space == NULL) {
+		errno = ENOMEM;
 		perror("userland: no memory for the address space");
 		return false;
 	}
 
 	const uint32_t stack_top = addr_space_map_stack(space, USER_STACK_PAGES);
 	if (stack_top == 0) {
+		errno = ENOMEM;
 		perror("userland: no memory for the user stack");
 		addr_space_destroy(space);
 		return false;
@@ -100,6 +104,7 @@ static bool run_module(const multiboot_mod_t* mod) {
 
 	const int entry = elf_load(space, image, image_size);
 	if (entry < 0) {
+		errno = EINVAL;
 		perror("userland: module is not a loadable static ELF32 executable");
 		addr_space_destroy(space);
 		return false;

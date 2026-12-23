@@ -35,7 +35,8 @@
 
 int sys_write(int fd, const void* buf, size_t len) {
 	if (fd != 1) {
-		return EBADF;
+		errno = EBADF;
+		return -1;
 	}
 
 	console_write((const char*)buf, len);
@@ -44,13 +45,15 @@ int sys_write(int fd, const void* buf, size_t len) {
 
 int sys_read(int fd, void* buf, size_t len) {
 	if (fd != 0) {
-		return EBADF;
+		errno = EBADF;
+		return -1;
 	}
 	if (len == 0) {
 		return 0;
 	}
 
 	char* out = (char*)buf;
+	const int saved_errno = errno;
 
 	__asm__ volatile ("sti" ::: "memory");
 
@@ -64,6 +67,7 @@ int sys_read(int fd, void* buf, size_t len) {
 		out[got++] = (char)console_getchar();
 	}
 
+	errno = saved_errno;
 	return (int)got;
 }
 
@@ -86,23 +90,30 @@ int sys_meminfo(void) {
 	return (int)frame_allocator_free_frames();
 }
 
-void sys_clear(void) {
+int sys_clear(void) {
 	terminal_clear();
+	return 0;
 }
 
 int sys_time(uint64_t* out_ns) {
 	const struct addr_space_t* const space = addr_space_current();
 	if (out_ns == NULL || !addr_space_check_user_buffer(space, out_ns, sizeof(*out_ns))) {
 		// Kernel pointer or unmapped range
-		return EINVAL;
+		errno = EINVAL;
+		return -1;
 	}
 
 	*out_ns = time_uptime_ns();
 	return 0;
 }
 
-void sys_sleep(uint32_t ms) {
+int sys_sleep(uint32_t ms) {
+	const int saved_errno = errno;
+
 	__asm__ volatile ("sti" ::: "memory");
 	time_sleep_ms(ms);
 	__asm__ volatile ("cli" ::: "memory");
+
+	errno = saved_errno;
+	return 0;
 }
