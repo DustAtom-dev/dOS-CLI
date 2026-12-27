@@ -269,6 +269,12 @@ void _syscall_handler(struct regs_t* registers) {
 			syscall_finish(registers, sys_sleep((uint32_t)arg1));
 			break;
 
+		case SYS_PCI_SCAN: {
+			struct pci_device_t* const out = (struct pci_device_t*)(uintptr_t)arg1;
+			syscall_finish(registers, sys_pci_scan(out, (size_t)arg2));
+			break;
+		}
+
 		default:
 			errno = ENOSYS;
 			syscall_finish(registers, -1);

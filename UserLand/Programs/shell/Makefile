@@ -42,6 +42,9 @@ PROGRAM=shell
 
 OBJS=\
 main.o \
+input.o \
+commands.o \
+lspci.o \
 
 .PHONY: all clean install
 .SUFFIXES: .o .c

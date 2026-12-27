@@ -127,6 +127,9 @@ void terminal_putchar(char c) {
 		if (++terminal_row >= VGA_HEIGHT) {
 			_resolve_overflow(OV_LINEFEED);
 		}
+	
+	} else if (uc == '\t') {
+		terminal_writestring("    ");
 
 	} else if (uc == '\r') {
 		terminal_column = 0;

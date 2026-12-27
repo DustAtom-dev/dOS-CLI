@@ -55,6 +55,7 @@ Kernel/syscall.o \
 Kernel/panic.o \
 Kernel/addr_space.o \
 Kernel/elf.o \
+Kernel/pci.o \
 
 OBJS=\
 $(ARCHDIR)/crti.o \

@@ -29,6 +29,7 @@
 
 #include <Kernel/addr_space.h>
 #include <Kernel/console.h>
+#include <Kernel/pci.h>
 #include <Kernel/time.h>
 #include <Kernel/tty.h>
 #include <Kernel/memory.h>
@@ -116,4 +117,31 @@ int sys_sleep(uint32_t ms) {
 
 	errno = saved_errno;
 	return 0;
+}
+
+/*
+ * Copies the enumerated PCI functions into a user buffer.
+ * Returns the (probably correct) number of devices.
+ */
+int sys_pci_scan(struct pci_device_t* out, size_t max) {
+	const struct addr_space_t* const space = addr_space_current();
+
+	if (
+		out == NULL
+		|| max == 0
+		|| max > PCI_MAX_DEVICES
+		|| !addr_space_check_user_buffer(space, out, max * sizeof(*out))
+	) {
+		errno = EINVAL;
+		return -1;
+	}
+
+	const size_t total = pci_device_count();
+	const size_t copy = total < max ? total : max;  // clamp
+
+	for (size_t i = 0; i < copy; i++) {
+		out[i] = *pci_device_at(i);
+	}
+
+	return (int)total;
 }

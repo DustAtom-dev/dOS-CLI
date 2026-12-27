@@ -71,3 +71,7 @@ int sys_time(uint64_t* out_ns) {
 int sys_sleep(uint32_t ms) {
 	return syscall(SYS_SLEEP, (int)ms, 0, 0, 0, 0);
 }
+
+int sys_pci_scan(struct pci_device_t* out, size_t max) {
+	return syscall(SYS_PCI_SCAN, (int)(uintptr_t)out, (int)max, 0, 0, 0);
+}

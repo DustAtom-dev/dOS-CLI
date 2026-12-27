@@ -27,6 +27,7 @@
 #include <Kernel/gdt.h>
 #include <Kernel/idt.h>
 #include <Kernel/paging.h>
+#include <Kernel/pci.h>
 #include <Kernel/pic.h>
 #include <Kernel/apic.h>
 #include <Kernel/time.h>
@@ -142,6 +143,8 @@ void kernel_main(void) {
 	serial_initialize();
 	puts("Initializing console layer...");
 	console_init();
+	puts("Scanning the PCI bus...");
+	pci_scan();
 	puts("Initializing local APIC...");
 	const bool apic_ok = apic_init();
 	puts("Starting the clock...");

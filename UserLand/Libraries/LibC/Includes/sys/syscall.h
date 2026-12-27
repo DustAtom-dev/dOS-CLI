@@ -23,14 +23,16 @@
 #include <stdint.h>
 
 #include <sys/errno.h>
+#include <sys/pci.h>
 
-#define SYS_EXIT    1
-#define SYS_READ    2
-#define SYS_WRITE   3
-#define SYS_MEMINFO 4
-#define SYS_CLEAR   5
-#define SYS_TIME    6
-#define SYS_SLEEP   7
+#define SYS_EXIT     1
+#define SYS_READ     2
+#define SYS_WRITE    3
+#define SYS_MEMINFO  4
+#define SYS_CLEAR    5
+#define SYS_TIME     6
+#define SYS_SLEEP    7
+#define SYS_PCI_SCAN 8
 
 int syscall(int number, int a, int b, int c, int d, int e);
 
@@ -41,5 +43,6 @@ int sys_meminfo(void);
 int sys_clear(void);
 int sys_time(uint64_t* out_ns);
 int sys_sleep(uint32_t ms);
+int sys_pci_scan(struct pci_device_t* out, size_t max);
 
 #endif
