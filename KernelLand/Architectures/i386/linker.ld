@@ -29,7 +29,11 @@ SECTIONS
 {
 	.bootstrap 0x00100000 : ALIGN(4K)
 	{
-		*(.multiboot)
+		/*
+		 * The bootloader searches the first 32 KiB of memory for the Multiboot 2 header.
+		 * `KEEP` is there because nothing uses `.multiboot2`.
+		 */
+		KEEP(*(.multiboot2))
 		*(.bootstrap)
 	}
 

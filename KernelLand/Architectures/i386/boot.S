@@ -16,29 +16,59 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-# Declare constants for the multiboot header
-.set ALIGN,	1<<0			     # align loaded modules on page boundaries
-.set MEMINFO,  1<<1			     # provide memory map
-.set FLAGS,	ALIGN | MEMINFO      # this is the Multiboot 'flag' field
-.set MAGIC,	0x1BADB002	         # 'magic number' lets bootloader find the header
-.set CHECKSUM, -(MAGIC + FLAGS)  # checksum of above, to prove we are multiboot
+# Declare constants for the multiboot2 header
+.set MB2_HEADER_MAGIC, 0xE85250D6    # 'magic number' lets bootloader find the header
+.set MB2_ARCHITECTURE_I386, 0        # i386, 32-bit protected mode
 
-/*
- * This section is linked at its physical address (linker.ld gives .bootstrap no
- * VMA offset), and the section is identity mapped by section .bootstrap below
- * (so symbols are reachable at all time).
- *
- * Without the 'a' flag of "awx", GNU creates the section with sh_flags 0, so
- * non-ALLOC, that means no PT_LOAD segment: not bootable.
- * `grub-file --is-x86-multiboot surprisingly` still passes without it.
- */
+.set MB2_HEADER_TAG_END, 0           # end of the tag list
+.set MB2_HEADER_TAG_INFORMATION, 1   # ask the bootloader for boot info
+.set MB2_HEADER_TAG_MODULE_ALIGN, 6  # alignment of loaded modules
+
+.set MB2_HEADER_TAG_OPTIONAL, 1      # missing tags are ok
+
+.set MB2_INFO_TAG_MEMORY_MAP, 6      # request memory map
+.set MB2_INFO_TAG_MODULES, 3         # request boot modules
+
+.section .multiboot2, "a", @progbits
+
+.align 8
+mb2_header_start:
+	.long MB2_HEADER_MAGIC
+	.long MB2_ARCHITECTURE_I386
+	.long mb2_header_end - mb2_header_start  # header length (with tags)
+	.long mb2_header_checksum
+
+# Information request
+.align 8
+mb2_information_request:
+	.short MB2_HEADER_TAG_INFORMATION
+	.short 0  # no flags
+	.long mb2_information_request_end - mb2_information_request
+	.long MB2_INFO_TAG_MEMORY_MAP
+	.long MB2_INFO_TAG_MODULES
+mb2_information_request_end:
+
+# Load modules page aligned
+.align 8
+mb2_module_align:
+	.short MB2_HEADER_TAG_MODULE_ALIGN
+	.short MB2_HEADER_TAG_OPTIONAL
+	.long mb2_module_align_end - mb2_module_align
+	.long 4096
+mb2_module_align_end:
+
+# End the list and the header
+.align 8
+mb2_tag_list:
+	.short MB2_HEADER_TAG_END
+	.short 0
+	.long mb2_header_end - mb2_tag_list
+mb2_header_end:
+
+# Checksum (+ 32 bit anti-wrap tech)
+.set mb2_header_checksum, -(MB2_HEADER_MAGIC + MB2_ARCHITECTURE_I386 + (mb2_header_end - mb2_header_start))
 
 .section .bootstrap, "awx", @progbits
-
-.align 4
-.long MAGIC
-.long FLAGS
-.long CHECKSUM
 
 # Make entries within [start_entry, 1024) virtually-mapped like so:
 # (table's PD slot base) + i*4096 = phys_base + (i - start_entry) * 4096

@@ -21,7 +21,7 @@
 
 #include <stdint.h>
 
-#define MULTIBOOT_MAGIC 0x2BADB002
+#define MULTIBOOT_MAGIC 0x36D76289  // MB2
 
 // Bits in multiboot_info_t::flags describing which fields are valid
 #define MULTIBOOT_INFO_MEM 	   (1 << 0)  // mem_lower/mem_upper are valid

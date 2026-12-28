@@ -14,7 +14,7 @@ cp $SYSROOT/usr/bin/$PROGRAM BuildISO/$PROGRAM
 cat > BuildISO/boot/grub/grub.cfg << EOF
 set timeout="0"
 menuentry "dOS" {
-	multiboot /boot/dOS.kernel
+	multiboot2 /boot/dOS.kernel
 	module /$PROGRAM
 }
 EOF
