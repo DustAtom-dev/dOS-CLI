@@ -157,20 +157,34 @@ static uint32_t pci_bar_size(
 ) {
 	const uint8_t offset = (uint8_t)(PCI_CONFIG_BAR + index * 4u);
 	const uint32_t flags = io ? PCI_BAR_IO_FLAGS : PCI_BAR_MEM_FLAGS;
+	const uint32_t low = pci_mask_test(bus, device, function, offset);
 
-	const uint32_t masked = pci_mask_test(bus, device, function, offset);
-	if (masked == 0xFFFFFFFFu) {
+	if (!io && (low & PCI_BAR_MEM_TYPE) == PCI_BAR_MEM_TYPE_64) {
+		// 64-bit BAR sizes
+
+		const uint64_t mask = (uint64_t)(low & ~flags)
+			| ((uint64_t)pci_mask_test(
+				bus,
+				device,
+				function,
+				(uint8_t)(offset + 4u)
+			) << 32);
+
+		const uint64_t size = (~mask) + 1u;
+		if (size > 0xFFFFFFFFull) {
+			// Does not fit in 32 bits
+			return 0;
+		}
+
+		return (uint32_t)size;
+	}
+
+	if (low == 0xFFFFFFFFu) {
+		// BAR with no size
 		return 0;
 	}
 
-	if (!io && (masked & PCI_BAR_MEM_TYPE_64) != 0) {
-		// Size bits above 4 GiB
-		if (pci_mask_test(bus, device, function, (uint8_t)(offset + 4u)) != 0) {
-			return 0;
-		}
-	}
-
-	return (~(masked & ~flags)) + 1u;
+	return (~(low & ~flags)) + 1u;
 }
 
 static void pci_decode_bar(
