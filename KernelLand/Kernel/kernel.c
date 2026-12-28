@@ -47,16 +47,6 @@ extern void user_mode_enter(
 // Interrupts on plus the reserved bit 1
 #define USER_EFLAGS 0x202
 
-// Marks things used
-static void reserve_module(const multiboot_mod_t* mod) {
-	const uint32_t first = mod->mod_start / PAGE_SIZE;
-	const uint32_t last = (mod->mod_end + PAGE_SIZE - 1) / PAGE_SIZE;
-
-	for (uint32_t frame = first; frame < last; frame++) {
-		frame_mark_used(frame);
-	}
-}
-
 static const multiboot_mod_t* first_module(void) {
 	const multiboot_info_t* const info =
 		(const multiboot_info_t*)(uintptr_t)bootstrap_mboot_info;
@@ -83,8 +73,6 @@ static const multiboot_mod_t* first_module(void) {
  * Returns false when the module could not be started.
  */
 static bool run_module(const multiboot_mod_t* mod) {
-	reserve_module(mod);
-
 	const void* const image = paging_frame_virt(mod->mod_start);
 	const size_t image_size = mod->mod_end - mod->mod_start;
 

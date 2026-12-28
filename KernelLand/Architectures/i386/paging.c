@@ -274,6 +274,24 @@ void paging_init(void) {
 		reserve_range(info->mmap_addr, info->mmap_length);
 	}
 
+	// Reserve Multiboot modules
+	if ((info->flags & MULTIBOOT_INFO_MODS) != 0 && info->mods_count > 0) {
+		const uint32_t mods_addr = info->mods_addr;
+		const uint32_t mods_end = mods_addr + info->mods_count * sizeof(multiboot_mod_t);
+		if (mods_addr < LOW_IDENTITY_MAP_END && mods_end <= mods_addr) {
+			reserve_range(mods_addr, mods_end - mods_addr);
+
+			const multiboot_mod_t* const mods = (const multiboot_mod_t*)(uintptr_t)mods_addr;
+			for (uint32_t i = 0; i < info->mods_count; i++) {
+				const multiboot_mod_t* const mod = &mods[i];
+				if (mod->mod_end <= mod->mod_start || mod->mod_end > LINEAR_MAP_LIMIT) {
+					continue;
+				}
+				reserve_range(mod->mod_start, mod->mod_end - mod->mod_start);
+			}
+		}
+	}
+
 	/*
 	 * Map every usable region into the higher half.
 	 * Bootstrap already mapped the kernel image on the same
