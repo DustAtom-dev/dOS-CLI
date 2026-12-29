@@ -15,7 +15,7 @@ cat > BuildISO/boot/grub/grub.cfg << EOF
 set timeout="0"
 menuentry "dOS" {
 	multiboot2 /boot/dOS.kernel
-	module /$PROGRAM
+	module2 /$PROGRAM
 }
 EOF
 grub-mkrescue -o dOS.iso BuildISO
