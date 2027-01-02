@@ -19,11 +19,11 @@
 /* The bootloader will look at this image and start execution at the entry point. */
 ENTRY(_start)
 
-/* Must match KERNEL_VIRT_BASE in Kernel/paging.h. */
-KERNEL_VIRT_BASE = 0xC0000000;
+/* Must match KERNEL_VIRT_BASE in KernelLand/Includes/Kernel/paging.h. */
+KERNEL_VIRT_BASE = 0xFFFFFFFF80000000;
 
-/* Must match KERNEL_MAP_LIMIT in Kernel/paging.h. */
-KERNEL_MAP_LIMIT = 0xC1000000;
+/* The first 1 GiB of physical memory. */
+BOOT_MAP_LIMIT = 0x40000000;
 
 SECTIONS
 {
@@ -91,7 +91,7 @@ SECTIONS
 	__kernel_phys_end = __kernel_end - KERNEL_VIRT_BASE;
 
 	ASSERT(
-		__kernel_end < KERNEL_MAP_LIMIT,
-	    "kernel image does not fit in the range the boot trampoline maps"
+		__kernel_phys_end < BOOT_MAP_LIMIT,
+		"kernel image does not fit in 1 GiB of physical memory"
 	)
 }

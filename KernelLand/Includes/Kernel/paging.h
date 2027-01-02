@@ -23,11 +23,13 @@
 #include <stdint.h>
 
 #define PAGE_SIZE            4096
-#define KERNEL_VIRT_BASE     0xC0000000
-#define KERNEL_VIRT_START    (KERNEL_VIRT_BASE + (1u << 20))
+
+/* Must match KERNEL_VIRT_BASE in KernelLand/Architectures/x86_64/linker.ld. */
+#define KERNEL_VIRT_BASE     0xFFFFFFFF80000000ULL
+#define PHYS_MAP_BASE        0xFFFF800000000000ULL
+
 #define LOW_IDENTITY_MAP_END 0x01000000
 #define PHYS_MEM_FLOOR       (1u << 20)
-#define KERNEL_MAP_LIMIT     (KERNEL_VIRT_START + (15u << 20))
 
 /*
  * VMA = physical + KERNEL_VIRT_BASE wraps once physical passes 1 GiB, so the

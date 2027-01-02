@@ -8,7 +8,7 @@
 - 16 MiB identity map;
 - 1 GiB `LINEAR_MAP_LIMIT` (`paging.c`), because of `VMA = phys + 0xC0000000` being wrapped past that;
 - Address spaces exist (`KernelLand/Kernel/addr_space.c`), but there is no process model;
-- Changes needed if the kernel becomes bigger than `KERNEL_MAP_LIMIT`.
+- Changes needed if the kernel image grows past the 1 GiB of physical memory `boot.S` maps at `KERNEL_VIRT_BASE`.
 
 ## Improvement path
 
