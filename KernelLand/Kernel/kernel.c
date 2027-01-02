@@ -38,29 +38,32 @@
 
 #include <sys/errno.h>
 
-#include "multiboot.h"
+#include "multiboot2.h"
 
 extern void user_mode_enter(
-	uint32_t eip, uint32_t user_cs, uint32_t user_esp, uint32_t user_ss, uint32_t eflags
+	uint32_t eip,
+	uint32_t user_cs,
+	uint32_t user_esp,
+	uint32_t user_ss,
+	uint32_t eflags
 ) __attribute__((__noreturn__));  // userland.S
 
 // Interrupts on plus the reserved bit 1
 #define USER_EFLAGS 0x202
 
-static const multiboot_mod_t* first_module(void) {
-	const multiboot_info_t* const info =
-		(const multiboot_info_t*)(uintptr_t)bootstrap_mboot_info;
+static const mb2_module_tag_t* first_module(void) {
+	const mb2_info_t* const info = (
+		(const mb2_info_t*)(uintptr_t)bootstrap_mboot_info
+	);
 
-	if ((info->flags & MULTIBOOT_INFO_MODS) == 0 || info->mods_count == 0) {
+	const mb2_tag_t* const tag = mb2_find_tag(info, MB2_TAG_MODULE);
+	if (tag == NULL) {
 		return NULL;
 	}
 
-	const multiboot_mod_t* const mods = (const multiboot_mod_t*)(uintptr_t)info->mods_addr;
-	if ((uint32_t)(uintptr_t)mods >= LINEAR_MAP_LIMIT) {
-		return NULL;
-	}
-
-	const multiboot_mod_t* const mod = &mods[0];
+	const mb2_module_tag_t* const mod = (
+		(const mb2_module_tag_t*)(uintptr_t)tag
+	);
 	if (mod->mod_end <= mod->mod_start || mod->mod_end > LINEAR_MAP_LIMIT) {
 		return NULL;
 	}
@@ -69,10 +72,10 @@ static const multiboot_mod_t* first_module(void) {
 }
 
 /*
- * Loads a multiboot module into a new address space and runs it in ring 3.
+ * Loads a Multiboot 2 module into a new address space and runs it in ring 3.
  * Returns false when the module could not be started.
  */
-static bool run_module(const multiboot_mod_t* mod) {
+static bool run_module(const mb2_module_tag_t* mod) {
 	const void* const image = paging_frame_virt(mod->mod_start);
 	const size_t image_size = mod->mod_end - mod->mod_start;
 
@@ -150,7 +153,7 @@ void kernel_main(void) {
 	/*
 	 * The shell is init. There is no fallback.
 	 */
-	const multiboot_mod_t* const mod = first_module();
+	const mb2_module_tag_t* const mod = first_module();
 	if (mod == NULL) {
 		panic("no init module in the multiboot image");
 	}

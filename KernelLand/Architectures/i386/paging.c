@@ -24,7 +24,7 @@
 #include <Kernel/paging.h>
 #include <Kernel/panic.h>
 
-#include "multiboot.h"
+#include "multiboot2.h"
 
 #define MAX_MEMORY_MAP_REGIONS 64
 
@@ -165,57 +165,72 @@ static void reserve_range(uint32_t base, uint32_t length) {
 }
 
 /*
- * Walks the Multiboot memory map, collecting the regions the bootloader reports as
- * available RAM.
- * Returns false if the map could not be read.
+ * Traverses the Multiboot 2 memory map tag, collecting the regions the bootloader
+ * reports as available RAM.
+ * Returns `true` upon success.
+ * If the map could not be read, `false` is returned instead.
  */
 static bool parse_memory_map(uint32_t* base, uint32_t* length, uint32_t* count) {
-	const multiboot_info_t* const info = (const multiboot_info_t*)(uintptr_t)bootstrap_mboot_info;
+	const mb2_info_t* const info = (const mb2_info_t*)(uintptr_t)bootstrap_mboot_info;
 
+	if ((uint32_t)(uintptr_t)info >= LOW_IDENTITY_MAP_END) {
+		// Out of range
+		return false;
+	}
+
+	const mb2_tag_t* const tag = mb2_find_tag(info, MB2_TAG_MEMORY_MAP);
+	if (tag == NULL) {
+		// Bad tag
+		return false;
+	}
+
+	const mb2_mmap_tag_t* const mmap = (const mb2_mmap_tag_t*)(uintptr_t)tag;
 	if (
-		(uint32_t)(uintptr_t)info >= LOW_IDENTITY_MAP_END
-		|| info->mmap_addr >= LOW_IDENTITY_MAP_END
+		mmap->tag.size < sizeof(mb2_mmap_tag_t)
+		|| mmap->entry_size < sizeof(mb2_mmap_entry_t)
 	) {
+		// Bad sizes
 		return false;
 	}
-	if ((info->flags & MULTIBOOT_INFO_MMAP) == 0) {
-		return false;
-	}
 
-	uint32_t cursor = info->mmap_addr;
-	const uint32_t limit = cursor + info->mmap_length;
+	const uint32_t mmap_phys = (uint32_t)(uintptr_t)mmap;
+	const uint32_t entries = (
+		(mmap->tag.size - sizeof(mb2_mmap_tag_t)) / mmap->entry_size
+	);
 
-	while (cursor < limit) {
-		const mmap_entry_t* const entry = (const mmap_entry_t*)(uintptr_t)cursor;
+	for (uint32_t i = 0; i < entries; i++) {
+		const mb2_mmap_entry_t* const entry = (
+			(const mb2_mmap_entry_t*)(uintptr_t)(
+				mmap_phys + sizeof(mb2_mmap_tag_t) + i * mmap->entry_size
+			)
+		);
 
+		// TODO: Once the kernel is 64-bit, change this
 		const bool usable = (
-			entry->addr_high == 0
-			&& entry->len_high == 0
-			&& entry->type == MULTIBOOT_MEMORY_AVAILABLE
+			entry->type == MB2_MEMORY_AVAILABLE
+			&& entry->addr <= 0xFFFFFFFFu  // 32-bit
+			&& entry->len <= 0xFFFFFFFFu   // 32-bit
 		);
 
 		if (usable && *count < MAX_MEMORY_MAP_REGIONS) {
-			base[*count] = entry->addr_low;
-			length[*count] = entry->len_low;
+			base[*count] = (uint32_t)entry->addr;
+			length[*count] = (uint32_t)entry->len;
 			(*count)++;
 		}
-
-		// Because size excludes .size, see multiboot.h::mmap_entry_t
-		cursor += entry->size + sizeof(uint32_t);
 	}
 
 	return *count > 0;
 }
 
 void paging_init(void) {
-	if (bootstrap_mboot_magic != MULTIBOOT_MAGIC) {
-		panic("not loaded by a Multiboot bootloader");
+	if (bootstrap_mboot_magic != MB2_MAGIC) {
+		panic("not loaded by a Multiboot 2 bootloader");
 	}
 
 	pool_cursor = bootstrap_pool_start_phys;
 
-	const multiboot_info_t* const info = (
-		(const multiboot_info_t*)(uintptr_t)bootstrap_mboot_info
+	const mb2_info_t* const info = (
+		(const mb2_info_t*)(uintptr_t)bootstrap_mboot_info
 	);
 
 	uint32_t base[MAX_MEMORY_MAP_REGIONS];
@@ -235,8 +250,17 @@ void paging_init(void) {
 	
 	} else {
 		// Fall back to what the bootloader said about conventional memory
+		const mb2_tag_t* const basic = mb2_find_tag(info, MB2_TAG_BASIC_MEMINFO);
+		if (basic == NULL) {
+			panic("neither a memory map nor basic memory information");
+		}
+
+		const mb2_basic_meminfo_tag_t* const mem = (
+			(const mb2_basic_meminfo_tag_t*)(uintptr_t)basic
+		);
+
 		base[0] = 0;
-		length[0] = (info->mem_upper * 1024) + (1u << 20);
+		length[0] = (mem->mem_upper * 1024) + (1u << 20);
 		count = 1;
 		top_of_ram = length[0];
 	}
@@ -269,27 +293,23 @@ void paging_init(void) {
 
 	reserve_range(0, PHYS_MEM_FLOOR);
 	reserve_range(image_start, image_end - image_start);
-	reserve_range(bootstrap_mboot_info, sizeof(multiboot_info_t));
-	if ((info->flags & MULTIBOOT_INFO_MMAP) != 0) {
-		reserve_range(info->mmap_addr, info->mmap_length);
-	}
+	reserve_range(bootstrap_mboot_info, info->total_size);
 
-	// Reserve Multiboot modules
-	if ((info->flags & MULTIBOOT_INFO_MODS) != 0 && info->mods_count > 0) {
-		const uint32_t mods_addr = info->mods_addr;
-		const uint32_t mods_end = mods_addr + info->mods_count * sizeof(multiboot_mod_t);
-		if (mods_addr < LOW_IDENTITY_MAP_END && mods_end <= mods_addr) {
-			reserve_range(mods_addr, mods_end - mods_addr);
-
-			const multiboot_mod_t* const mods = (const multiboot_mod_t*)(uintptr_t)mods_addr;
-			for (uint32_t i = 0; i < info->mods_count; i++) {
-				const multiboot_mod_t* const mod = &mods[i];
-				if (mod->mod_end <= mod->mod_start || mod->mod_end > LINEAR_MAP_LIMIT) {
-					continue;
-				}
-				reserve_range(mod->mod_start, mod->mod_end - mod->mod_start);
-			}
+	// Reserve the Multiboot 2 module images
+	for (
+		const mb2_tag_t* tag = mb2_tag_first(info);
+		tag != NULL;
+		tag = mb2_tag_next(info, tag)
+	) {
+		if (tag->type != MB2_TAG_MODULE) {
+			continue;
 		}
+
+		const mb2_module_tag_t* const mod = (const mb2_module_tag_t*)(uintptr_t)tag;
+		if (mod->mod_end <= mod->mod_start || mod->mod_end > LINEAR_MAP_LIMIT) {
+			continue;
+		}
+		reserve_range(mod->mod_start, mod->mod_end - mod->mod_start);
 	}
 
 	/*
