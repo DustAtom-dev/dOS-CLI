@@ -1,5 +1,5 @@
 /*
-	Program: dOS-CLI; Module: Kernel; Architecture: i386, 32-bit; File: isr.S
+	Program: dOS-CLI; Module: Kernel; Architecture: x86_64, 64-bit; File: crtn.S
 	Copyright (C) 2026  DustAtom  <DustAtom.dev@proton.me>
 
 	dOS-CLI is free software: you can redistribute it and/or modify
@@ -16,31 +16,12 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-.text
-.global isr_common
-.type isr_common, @function
+.section .init
+	/* gcc will nicely put the contents of crtend.o's .init section here. */
+	popl %ebp
+	ret
 
-isr_common:
-	pushal  # eax, ecx, edx, ebx, esp, ebp, esi, edi
-	push %ds
-	push %es
-	push %fs
-	push %gs
-
-	mov $0x10, %ax  # kernel data selector (GDT index 2)
-	mov %ax, %ds
-	mov %ax, %es
-	mov %ax, %fs
-	mov %ax, %gs
-
-	push %esp  # pass the pointer to struct regs as an argument
-	call isr_dispatch
-	add $4, %esp
-
-	pop %gs
-	pop %fs
-	pop %es
-	pop %ds
-	popal
-	add $8, %esp  # drop vector number and error code
-	iret
+.section .fini
+	/* gcc will nicely put the contents of crtend.o's .fini section here. */
+	popl %ebp
+	ret

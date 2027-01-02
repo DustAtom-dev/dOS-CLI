@@ -1,5 +1,5 @@
 /*
-	Program: dOS-CLI; Module: Kernel; Architecture: i386, 32-bit; File: paging.h
+	Program: dOS-CLI; Module: Kernel; Architecture: x86_64, 64-bit; File: paging.h
 	Copyright (C) 2026  DustAtom  <DustAtom.dev@proton.me>
 
 	dOS-CLI is free software: you can redistribute it and/or modify
@@ -16,8 +16,8 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-#ifndef ARCH_I386_PAGING_H
-#define ARCH_I386_PAGING_H
+#ifndef ARCH_X86_64_PAGING_H
+#define ARCH_X86_64_PAGING_H
 
 #include <stdbool.h>
 #include <stdint.h>

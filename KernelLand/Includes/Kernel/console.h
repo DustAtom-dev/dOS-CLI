@@ -1,5 +1,5 @@
 /*
-	Program: dOS-CLI; Module: Kernel; File: console.h
+	Program: dOS-CLI; Module: Kernel; Architecture: x86_64, 64-bit; File: console.h
 	Copyright (C) 2026  DustAtom  <DustAtom.dev@proton.me>
 
 	dOS-CLI is free software: you can redistribute it and/or modify

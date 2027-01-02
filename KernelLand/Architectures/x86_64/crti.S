@@ -1,5 +1,5 @@
 /*
-	Program: dOS-CLI; Module: Kernel; Architecture: i386, 32-bit; File: crtn.S
+	Program: dOS-CLI; Module: Kernel; Architecture: x86_64, 64-bit; File: crti.S
 	Copyright (C) 2026  DustAtom  <DustAtom.dev@proton.me>
 
 	dOS-CLI is free software: you can redistribute it and/or modify
@@ -17,11 +17,17 @@
 */
 
 .section .init
-	/* gcc will nicely put the contents of crtend.o's .init section here. */
-	popl %ebp
-	ret
+.global _init
+.type _init, @function
+_init:
+	push %ebp
+	movl %esp, %ebp
+	/* gcc will nicely put the contents of crtbegin.o's .init section here. */
 
 .section .fini
-	/* gcc will nicely put the contents of crtend.o's .fini section here. */
-	popl %ebp
-	ret
+.global _fini
+.type _fini, @function
+_fini:
+	push %ebp
+	movl %esp, %ebp
+	/* gcc will nicely put the contents of crtbegin.o's .fini section here. */

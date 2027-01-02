@@ -1,5 +1,5 @@
 /*
-	Program: dOS-CLI; Module: Kernel; Architecture: i386, 32-bit; File: utils.h
+	Program: dOS-CLI; Module: Kernel; Architecture: x86_64, 64-bit; File: utils.h
 	Copyright (C) 2026  DustAtom  <DustAtom.dev@proton.me>
 
 	dOS-CLI is free software: you can redistribute it and/or modify
@@ -16,8 +16,8 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-#ifndef ARCH_I386_UTILS_H
-#define ARCH_I386_UTILS_H
+#ifndef ARCH_X86_64_UTILS_H
+#define ARCH_X86_64_UTILS_H
 
 #include <stdint.h>
 #include <stdbool.h>

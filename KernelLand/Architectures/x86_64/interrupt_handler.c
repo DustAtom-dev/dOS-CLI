@@ -1,5 +1,5 @@
 /*
-	Program: dOS-CLI; Module: Kernel; Architecture: i386, 32-bit; File: interrupt_handler.c
+	Program: dOS-CLI; Module: Kernel; Architecture: x86_64, 64-bit; File: interrupt_handler.c
 	Copyright (C) 2026  DustAtom  <DustAtom.dev@proton.me>
 
 	dOS-CLI is free software: you can redistribute it and/or modify

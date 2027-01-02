@@ -1,5 +1,5 @@
 /*
-	Program: dOS-CLI; Module: Kernel; File: idt.h
+	Program: dOS-CLI; Module: Kernel; Architecture: x86_64, 64-bit; File: idt.h
 	Copyright (C) 2026  DustAtom  <DustAtom.dev@proton.me>
 
 	dOS-CLI is free software: you can redistribute it and/or modify
@@ -16,8 +16,8 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-#ifndef ARCH_I386_IDT_H
-#define ARCH_I386_IDT_H
+#ifndef ARCH_X86_64_IDT_H
+#define ARCH_X86_64_IDT_H
 
 struct idt_gate_descriptor_t {
 	// Entry point of ISR
