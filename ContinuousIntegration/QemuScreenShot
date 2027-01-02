@@ -8,7 +8,7 @@ mkdir -p Out
   echo "screendump Out/ScreenShot.ppm"
   sleep 1
   echo "quit"
-} | timeout 60 qemu-system-i386 \
+} | timeout 60 qemu-system-x86_64 \
 	  -cdrom dOS.iso \
 	  -display none \
 	  -monitor stdio \

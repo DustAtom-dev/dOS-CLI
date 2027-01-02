@@ -5,8 +5,59 @@ permissions:
   contents: read
   packages: read
 
+env:
+  TOOLCHAIN_IMAGE: ghcr.io/dustatom-dev/dos-cli-toolchain:latest
+
 jobs:
+  good-toolchain:
+    name: Verify toolchain image
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Pull the image
+        run: docker pull "$TOOLCHAIN_IMAGE"
+
+      - name: Check the compiler target
+        run: |
+          if ! docker run --rm "$TOOLCHAIN_IMAGE" test -x /opt/cross/bin/x86_64-elf-gcc; then
+            echo "::error::$TOOLCHAIN_IMAGE has no x86_64-elf-gcc. Run the Toolchain workflow before trying again."
+            exit 1
+          fi
+          target=$(docker run --rm "$TOOLCHAIN_IMAGE" /opt/cross/bin/x86_64-elf-gcc -dumpmachine)
+          echo "Toolchain target: $target"
+          if [ "$target" != "x86_64-elf" ]; then
+            echo "::error::Expected x86_64-elf, got ${target}."
+            exit 1
+          fi
+
+      - name: Compile a freestanding test kernel object
+        run: |
+          cat > freestanding-test.c << 'EOF'
+          unsigned long test(unsigned long a) {
+            return a + 1UL;
+          }
+          EOF
+          docker run --rm \
+            -v "$PWD:/Test:ro" \
+            "$TOOLCHAIN_IMAGE" sh -c '
+              /opt/cross/bin/x86_64-elf-gcc \
+                -c -O2 -g -ffreestanding -fno-pic -fno-asynchronous-unwind-tables \
+                -mcmodel=kernel -mno-red-zone -mgeneral-regs-only \
+                -Wall -Werror /Test/freestanding-test.c -o /Test/test.o \
+              && /opt/cross/bin/x86_64-elf-objdump -f /Test/test.o'
+
+      - name: Check the boot path and emulator tools
+        run: |
+          for tool in grub-mkrescue xorriso mtools qemu-system-x86_64 convert; do
+            docker run --rm "$TOOLCHAIN_IMAGE" sh -c "command -v $tool" \
+              || { echo "::error::$tool is missing from ${TOOLCHAIN_IMAGE}."; exit 1; }
+          done
+          docker run --rm "$TOOLCHAIN_IMAGE" sh -c '
+            ls /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_VARS_4M.fd \
+              /usr/lib/grub/x86_64-efi/modinfo.sh'
+
   build:
+    needs: good-toolchain
     runs-on: ubuntu-24.04
     container:
       image: ghcr.io/dustatom-dev/dos-cli-toolchain:latest
