@@ -38,7 +38,7 @@ jobs:
           }
           EOF
           docker run --rm \
-            -v "$PWD:/Test:ro" \
+            -v "$PWD:/Test:rw" \
             "$TOOLCHAIN_IMAGE" sh -c '
               /opt/cross/bin/x86_64-elf-gcc \
                 -c -O2 -g -ffreestanding -fno-pic -fno-asynchronous-unwind-tables \
