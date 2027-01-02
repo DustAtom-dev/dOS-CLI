@@ -28,6 +28,7 @@
 #define MB2_TAG_MODULE 3
 #define MB2_TAG_BASIC_MEMINFO 4
 #define MB2_TAG_MEMORY_MAP 6
+#define MB2_TAG_FRAMEBUFFER 8
 
 /* Type values for a memory map entry. */
 #define MB2_MEMORY_AVAILABLE 1

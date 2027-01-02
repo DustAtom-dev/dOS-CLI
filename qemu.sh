@@ -10,9 +10,9 @@ QEMU_CMD="qemu-system-$QEMU_ARCH"
 
 case "$MODE" in
 	vnc)
-		# Boot the kernel directly
-		$QEMU_CMD -kernel "$SYSROOT/boot/dOS.kernel" \
-			-initrd "$SYSROOT/usr/bin/${1:-shell}" \
+		# QEMU's -kernel option does not load Multiboot2 kernels
+		. ./iso.sh "${1:-shell}"
+		$QEMU_CMD -cdrom dOS.iso \
 			-vnc 127.0.0.1:1 -vga std
 		;;
 	kvm)
