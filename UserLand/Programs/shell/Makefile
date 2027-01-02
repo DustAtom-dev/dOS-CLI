@@ -33,7 +33,7 @@ BINDIR?=$(EXEC_PREFIX)/bin
 WARNINGS := -Wall -Wextra -pedantic -Wshadow -Wpointer-arith -Wcast-align \
             -Wwrite-strings -Wredundant-decls -Wnested-externs -Winline \
 			-Wno-long-long -Wconversion -Wstrict-prototypes
-CFLAGS:=$(CFLAGS) -ffreestanding $(WARNINGS)
+CFLAGS:=$(CFLAGS) -ffreestanding -mgeneral-regs-only $(WARNINGS)
 CPPFLAGS:=$(CPPFLAGS)
 LDFLAGS:=$(LDFLAGS) -T linker.ld -nostdlib
 LIBS:=$(LIBS) -lc -lgcc
