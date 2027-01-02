@@ -164,7 +164,6 @@ _start:
 
 	movl $stack_top, %esp
 
-	call _init
 	call kernel_main
 
 	# Hang if kernel_main unexpectedly returns
